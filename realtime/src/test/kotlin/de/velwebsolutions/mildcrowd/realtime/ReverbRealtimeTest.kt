@@ -227,6 +227,30 @@ class ReverbRealtimeTest {
     }
 
     @Test
+    fun aChannelAddedWhileTheSocketConnectsIsSubscribedOnceByTheConnection() {
+        val factory = SocketFactory()
+        val realtime = client(factory, ManualClock())
+        realtime.connect()
+        eventually { factory.sockets.size == 1 }
+        // The socket exists but has no socket id yet: the new channel waits for connection_established instead of
+        // subscribing on its own, so it is subscribed exactly once.
+        Thread.sleep(20)
+        val job = realtime.listen("status")
+        Thread.sleep(20)
+        assertTrue(factory.sockets[0].sentEvents("pusher:subscribe").isEmpty())
+
+        factory.sockets[0].established()
+        eventually { factory.sockets[0].sentEvents("pusher:subscribe").isNotEmpty() }
+        Thread.sleep(20)
+        assertEquals(
+            listOf(JsonObject(mapOf("channel" to JsonPrimitive("status")))),
+            factory.sockets[0].sentEvents("pusher:subscribe").map { it["data"] }
+        )
+        job.cancel()
+        realtime.disconnect()
+    }
+
+    @Test
     fun doesNotSubscribeWhenTheServerRefusesTheChannel() {
         val factory = SocketFactory()
         val realtime = client(factory, ManualClock(), authorize = { _, _ -> throw ApiError.Forbidden("") })
