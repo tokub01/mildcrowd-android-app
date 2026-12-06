@@ -1,0 +1,89 @@
+# Every push to main builds the store variant `release` (mildcrowd.com, no gate key, package
+# de.velwebsolutions.mildcrowd), signs it with the upload key and uploads it to Google Play's closed testing track
+# ("alpha") as a draft. Nothing reaches testers, review or the store until the draft is sent on in the Play Console
+# (Test and release → Closed testing → Edit release), so a main push never publishes by itself.
+#
+# Repository secrets: the same as play-internal.yml except STAGING_GATE_KEY, which the store build does not carry.
+#   ANDROID_UPLOAD_KEYSTORE_B64, ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD
+#   PLAY_SERVICE_ACCOUNT_JSON   needs "Releases für Testtracks verwalten" for the app in the Play Console
+#   GOOGLE_SERVICES_JSON_B64    optional: Firebase for push
+name: Play release (mildcrowd.com)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Shares the group with the internal upload: both write to the same app and version codes.
+concurrency:
+  group: play-internal
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check secrets
+        id: secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$SERVICE_ACCOUNT" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Play release skipped: set ANDROID_UPLOAD_KEYSTORE_B64, ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD and PLAY_SERVICE_ACCOUNT_JSON."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The full history, so the version code (commit time) is read from the commit that is built.
+      - uses: actions/checkout@v5
+        if: steps.secrets.outputs.configured == 'true'
+
+      - uses: actions/setup-java@v5
+        if: steps.secrets.outputs.configured == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.secrets.outputs.configured == 'true'
+
+      - name: Upload key and service account
+        if: steps.secrets.outputs.configured == 'true'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/play"
+          printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/play/upload.jks"
+          printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/play/service-account.json"
+
+      - name: Firebase configuration
+        if: steps.secrets.outputs.configured == 'true'
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+          else
+            echo "::notice::Building without Firebase: set GOOGLE_SERVICES_JSON_B64 for push."
+          fi
+
+      - name: Build, sign and upload a closed-testing draft
+        if: steps.secrets.outputs.configured == 'true'
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/play/upload.jks
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ runner.temp }}/play/service-account.json
+        run: ./gradlew :app:publishReleaseBundle --no-configuration-cache
+
+      - name: Remove the keys
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/play" app/google-services.json

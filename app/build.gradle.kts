@@ -82,8 +82,11 @@ android {
         // Before staging and play: initWith copies release as it is at that moment, so both are only minified and shrunk
         // with R8 (and use proguard-rules.pro) when release is configured first.
         release {
+            // The store build: mildcrowd.com without a gate key. Signed with the upload key when it is there (CI, the
+            // Mac); without it the build stays unsigned, as before.
             buildConfigField("String", "MILDCROWD_BASE_URL", "\"https://mildcrowd.com\"")
             manifestPlaceholders["appLinkHost"] = "mildcrowd.com"
+            signingConfig = signingConfigs.getByName("upload").takeIf { upload("KEYSTORE_PASSWORD").isNotEmpty() }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -110,10 +113,17 @@ android {
         }
     }
 
-    // Only the Play variant is published.
+    // Published: the Play variant (staging) to the internal test track on every develop push, and the release variant
+    // (mildcrowd.com) as a draft to closed testing on every main push. The draft goes to Google's review and to the
+    // store only when someone sends it on in the Play Console, so nothing reaches users by itself.
     playConfigs {
         register("play") {
             enabled.set(true)
+        }
+        register("release") {
+            enabled.set(true)
+            track.set("alpha")
+            releaseStatus.set(ReleaseStatus.DRAFT)
         }
     }
 
@@ -168,7 +178,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 
-// Upload to Google Play's internal test track (`./gradlew publishPlayBundle`, .github/workflows/play-internal.yml).
+// Upload to Google Play: `./gradlew publishPlayBundle` to the internal test track (.github/workflows/play-internal.yml),
+// `./gradlew publishReleaseBundle` as a closed-testing draft against mildcrowd.com (.github/workflows/play-release.yml).
 // The store listing lives in src/main/play; the service account key comes from PLAY_SERVICE_ACCOUNT_JSON (a file path).
 play {
     enabled.set(false)
