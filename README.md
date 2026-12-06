@@ -32,7 +32,9 @@ Voraussetzungen: JDK 21, Android SDK (Platform 37, Build-Tools), ein Emulator (A
   Für ein echtes Gerät die LAN-Adresse in `secrets.properties` setzen (siehe `secrets.properties.example`).
 - **staging** spricht mit `staging.mildcrowd.com`; das Gate-Passwort kommt aus `secrets.properties` oder der
   Umgebungsvariable `MILDCROWD_GATE_KEY` und wird nie committet.
-- **release** spricht mit `mildcrowd.com`.
+- **release** spricht mit `mildcrowd.com` (ohne Gate-Schlüssel) und ist der Build für den Store. Jeder Push auf
+  `main` lädt ihn signiert als Entwurf in den geschlossenen Test („alpha“, `.github/workflows/play-release.yml`); erst
+  wer den Entwurf in der Play Console weiterschickt, gibt ihn in die Prüfung und an Tester oder den Store.
 
 ## Prüfen
 

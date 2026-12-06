@@ -41,6 +41,11 @@ mit R8 verkleinert und mit dem Upload-Schlüssel signiert. Google signiert sie f
    Zum Kopieren ohne Anzeigen: z. B. `base64 -i ~/.android-keys/mildcrowd-upload.jks | pbcopy`, dann im Browser einfügen.
    Danach lädt jeder Push auf `develop` den Build in den internen Test (`.github/workflows/play-internal.yml`).
    Fehlen Secrets, überspringt der Workflow mit einem Hinweis.
+9. **Store-Build für die Prüfung:** Jeder Push auf `main` lädt die Variante `release` (spricht mit `mildcrowd.com`,
+   ohne Gate) als **Entwurf** in den geschlossenen Test „alpha“ (`.github/workflows/play-release.yml`, dieselben Secrets
+   ohne `STAGING_GATE_KEY`). Weiter geht es von Hand: Testen → Geschlossener Test → Release bearbeiten → zur Prüfung
+   senden. Mit „Verwalteter Veröffentlichung“ (Veröffentlichungsübersicht) erscheint auch eine geprüfte Version erst,
+   wenn du sie veröffentlichst; von dort übernimmst du sie später in die Produktion.
 
 Der Upload-Schlüssel `mildcrowd-upload.jks` (Alias `mildcrowd-upload`) und die Datei `mildcrowd-upload.properties` mit
 `keystore_password` und `key_password` liegen nur auf diesem Mac unter `~/.android-keys/` (Rechte 600). Neu erzeugen:
