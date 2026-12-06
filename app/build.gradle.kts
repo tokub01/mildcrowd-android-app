@@ -55,7 +55,7 @@ android {
     defaultConfig {
         applicationId = "de.velwebsolutions.mildcrowd"
         versionCode = commitVersionCode
-        versionName = "0.28.0"
+        versionName = "1.0.0"
         buildConfigField("String", "MILDCROWD_GATE_KEY", "\"\"")
         buildConfigField("String", "REVERB_HOST_OVERRIDE", "\"\"")
         // The host whose links open the app (App Links, see AndroidManifest.xml).
