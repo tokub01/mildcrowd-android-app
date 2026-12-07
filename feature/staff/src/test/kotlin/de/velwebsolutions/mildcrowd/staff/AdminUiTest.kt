@@ -20,6 +20,7 @@ import de.velwebsolutions.mildcrowd.core.network.Page
 import de.velwebsolutions.mildcrowd.design.navigation.StaffRoute
 import de.velwebsolutions.mildcrowd.staff.api.AdminDashboard
 import de.velwebsolutions.mildcrowd.staff.api.IssuePage
+import de.velwebsolutions.mildcrowd.staff.api.OperationIssue
 import de.velwebsolutions.mildcrowd.staff.api.MollieCustomer
 import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.api.MolliePayment
@@ -88,11 +89,17 @@ class AdminUiTest {
     fun `the statistics without tiers, notes and next month`() {
         val dashboard = Decoded.dashboard
         repository.dashboard = Result.success(
-            dashboard.copy(members = AdminDashboard.Members(dashboard.members.tiles), ai = AdminDashboard.Ai(dashboard.ai.tiles))
+            dashboard.copy(
+                members = AdminDashboard.Members(dashboard.members.tiles),
+                ai = AdminDashboard.Ai(dashboard.ai.tiles),
+                appCrashes = AdminDashboard.AppCrashes()
+            )
         )
         val viewModel = AdminDashboardViewModel(repository)
         ui.show { AdminDashboardScreen(viewModel) }
         compose.onNodeWithText("Nächster Monat ›").assertDoesNotExist()
+        compose.onNodeWithTag("admin.crashes.issues").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Geräten", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Mittendrin: ", substring = true).assertDoesNotExist()
     }
 
@@ -395,7 +402,16 @@ class AdminUiTest {
 
     @Test
     fun `no open issues, resolved ones and the missing webhook`() {
-        val resolved = Decoded.issues.data.first().copy(resolvedAt = Instant.parse("2026-12-07T09:00:00Z"), url = null)
+        // Only the fields the server always sends: no environment, message, place or link.
+        val resolved = OperationIssue(
+            id = 30,
+            sourceLabel = "Server",
+            kindLabel = "Fehler",
+            title = "RuntimeException",
+            firstSeenAt = Instant.parse("2026-12-06T09:00:00Z"),
+            lastSeenAt = Instant.parse("2026-12-06T09:00:00Z"),
+            resolvedAt = Instant.parse("2026-12-07T09:00:00Z")
+        )
         repository.issues = Result.success(IssuePage(listOf(resolved), IssuePage.Meta(open = 0, webhookSet = false)))
         val viewModel = IssuesViewModel(repository)
         ui.show { IssuesScreen(viewModel) }

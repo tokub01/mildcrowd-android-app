@@ -158,10 +158,11 @@ class ModerationUiTest {
     @Test
     fun `the start page for a moderator without admin pages and with nothing waiting`() {
         val overview = Decoded.overview.let {
-            it.copy(navigation = it.navigation.copy(canManageRoles = false, canAdministrate = false))
+            it.copy(navigation = it.navigation.copy(canManageRoles = false, canAdministrate = false), sources = emptyList())
         }
         val viewModel = ModerationOverviewViewModel(repository.apply { this.overview = Result.success(overview) })
         ui.show { ModerationOverviewScreen(viewModel) }
+        compose.onNodeWithTag("queue.source").assertDoesNotExist()
         compose.onNodeWithTag("staff.nav.roles").assertDoesNotExist()
         compose.onNodeWithTag("staff.nav.admin").assertDoesNotExist()
         compose.onNodeWithTag("staff.nav.suspensions").performScrollTo().assertIsDisplayed()
