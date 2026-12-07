@@ -16,6 +16,8 @@ data class AdminDashboard(
     val periods: List<Int> = emptyList(),
     val revenue: Revenue,
     val ai: Ai,
+    /** Null on servers before the crash reports. */
+    val appCrashes: AppCrashes? = null,
     val members: Members,
     val network: Network,
     val referrals: Section,
@@ -59,6 +61,42 @@ data class AdminDashboard(
     /** Network figures and the last weeks. */
     @Serializable
     data class Network(val tiles: List<StatTile> = emptyList(), val weeks: List<Week> = emptyList())
+
+    /** iOS crashes of one day as Apple reports them (`day` as YYYY-MM-DD). */
+    @Serializable
+    data class CrashDay(val day: String, val crashes: Int, val devices: Int)
+
+    /** „App-Abstürze“: open crashes per store, Apple's daily figures and the note on their limits. */
+    @Serializable
+    data class AppCrashes(val tiles: List<StatTile> = emptyList(), val appleDays: List<CrashDay> = emptyList(), val note: String? = null)
+}
+
+/** One entry of „Fehler und Probleme“ (`GET staff/admin/issues`): server error, Nightwatch issue or app crash. */
+@Serializable
+data class OperationIssue(
+    val id: Int,
+    val sourceLabel: String,
+    val kindLabel: String,
+    val environment: String? = null,
+    val title: String,
+    val message: String? = null,
+    val location: String? = null,
+    val path: String? = null,
+    val url: String? = null,
+    val linkLabel: String? = null,
+    val occurrences: Int = 1,
+    val firstSeenAt: MildcrowdInstant,
+    val lastSeenAt: MildcrowdInstant,
+    val resolvedAt: MildcrowdInstant? = null
+)
+
+/** A page of 50 issues (open first) with the open count and whether the Nightwatch webhook is set. */
+@Serializable
+data class IssuePage(val data: List<OperationIssue>, val meta: Meta = Meta()) {
+    @Serializable
+    data class Meta(val open: Int = 0, val webhookSet: Boolean = true, val currentPage: Int = 1, val lastPage: Int = 1)
+
+    val hasMore: Boolean get() = meta.currentPage < meta.lastPage
 }
 
 /** A member's idea as admins see it (the member API `GET ideas`, docs/mildcrowd-admin.md „Ideen für Mildcrowd“). */

@@ -36,7 +36,15 @@ fun durationLabel(days: Int): String = if (days == 1) "1 Tag" else "$days Tage"
 
 /** `GET staff/moderation/overview` – the moderation start page. */
 @Serializable
-data class ModerationOverview(val figures: Figures, val activity: List<Activity> = emptyList(), val navigation: Navigation) {
+data class ModerationOverview(
+    val figures: Figures,
+    val activity: List<Activity> = emptyList(),
+    val navigation: Navigation,
+    /** The own switch „Pushes zur Moderation“ (`PUT staff/moderation/push`); servers before it count as on. */
+    val myModerationPush: Boolean = true,
+    /** The queue's origin filter (`art`) with the web's labels; empty on servers before it. */
+    val sources: List<Labelled> = emptyList()
+) {
     /** The figure cards. */
     @Serializable
     data class Figures(
@@ -59,6 +67,10 @@ data class ModerationOverview(val figures: Figures, val activity: List<Activity>
     data class Navigation(val displayName: String, val role: Labelled, val canManageRoles: Boolean, val canAdministrate: Boolean)
 }
 
+/** The answer of `PUT staff/moderation/push`. */
+@Serializable
+data class PushSetting(val moderationPush: Boolean)
+
 /** One row of the queue (`GET staff/moderation/cases`). */
 @Serializable
 data class CaseSummary(
@@ -79,7 +91,10 @@ data class QueueFilter(
     /** "urgent", "normal" or "all". */
     val priority: String = "all",
     val mine: Boolean = false,
-    val search: String = ""
+    /** Case number, @name, link or reason (the server's `CaseQueue::search`). */
+    val search: String = "",
+    /** A value of [ModerationOverview.sources] or "all". */
+    val source: String = "all"
 ) {
     companion object {
         /** Status options of the filter in the web's order. */

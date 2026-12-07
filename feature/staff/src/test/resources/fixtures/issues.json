@@ -1,0 +1,57 @@
+{
+ "data": [
+  {
+   "id": 12,
+   "source": "google_play",
+   "source_label": "Google Play",
+   "kind": "crash",
+   "kind_label": "App-Absturz",
+   "environment": null,
+   "title": "java.lang.NullPointerException",
+   "message": "Attempt to invoke virtual method on a null object reference",
+   "location": "de.velwebsolutions.mildcrowd.MainActivity.onCreate",
+   "path": null,
+   "url": "https://play.google.com/console/developers/1/app/2/vitals/crashes",
+   "link_label": "In der Play Console öffnen",
+   "occurrences": 3,
+   "first_seen_at": "2026-12-06T09:00:00.000000Z",
+   "last_seen_at": "2026-12-07T08:00:00.000000Z",
+   "resolved_at": null
+  },
+  {
+   "id": 11,
+   "source": "server",
+   "source_label": "Server",
+   "kind": "exception",
+   "kind_label": "Fehler",
+   "environment": "production",
+   "title": "RuntimeException",
+   "message": "Kaputt",
+   "location": "app/Http/Controllers/FeedController.php:42",
+   "path": "GET /app",
+   "url": null,
+   "link_label": null,
+   "occurrences": 1,
+   "first_seen_at": "2026-12-07T07:00:00.000000Z",
+   "last_seen_at": "2026-12-07T07:00:00.000000Z",
+   "resolved_at": null
+  }
+ ],
+ "links": {
+  "first": "http://localhost/api/v1/staff/admin/issues?page=1",
+  "last": "http://localhost/api/v1/staff/admin/issues?page=2",
+  "prev": null,
+  "next": "http://localhost/api/v1/staff/admin/issues?page=2"
+ },
+ "meta": {
+  "current_page": 1,
+  "from": 1,
+  "last_page": 2,
+  "path": "http://localhost/api/v1/staff/admin/issues",
+  "per_page": 50,
+  "to": 2,
+  "total": 52,
+  "open": 2,
+  "webhook_set": true
+ }
+}

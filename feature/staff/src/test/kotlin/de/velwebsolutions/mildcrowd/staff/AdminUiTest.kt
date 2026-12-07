@@ -19,9 +19,11 @@ import androidx.compose.ui.test.performTextInput
 import de.velwebsolutions.mildcrowd.core.network.Page
 import de.velwebsolutions.mildcrowd.design.navigation.StaffRoute
 import de.velwebsolutions.mildcrowd.staff.api.AdminDashboard
+import de.velwebsolutions.mildcrowd.staff.api.IssuePage
 import de.velwebsolutions.mildcrowd.staff.api.MollieCustomer
 import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.api.MolliePayment
+import de.velwebsolutions.mildcrowd.staff.api.OperationIssue
 import de.velwebsolutions.mildcrowd.staff.api.PaymentRecord
 import de.velwebsolutions.mildcrowd.staff.api.SystemStatus
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminDashboardScreen
@@ -30,6 +32,8 @@ import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesViewModel
+import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesScreen
+import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.MollieFormat
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemViewModel
@@ -85,11 +89,17 @@ class AdminUiTest {
     fun `the statistics without tiers, notes and next month`() {
         val dashboard = Decoded.dashboard
         repository.dashboard = Result.success(
-            dashboard.copy(members = AdminDashboard.Members(dashboard.members.tiles), ai = AdminDashboard.Ai(dashboard.ai.tiles))
+            dashboard.copy(
+                members = AdminDashboard.Members(dashboard.members.tiles),
+                ai = AdminDashboard.Ai(dashboard.ai.tiles),
+                appCrashes = AdminDashboard.AppCrashes()
+            )
         )
         val viewModel = AdminDashboardViewModel(repository)
         ui.show { AdminDashboardScreen(viewModel) }
         compose.onNodeWithText("Nächster Monat ›").assertDoesNotExist()
+        compose.onNodeWithTag("admin.crashes.issues").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Geräten", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Mittendrin: ", substring = true).assertDoesNotExist()
     }
 
@@ -351,5 +361,68 @@ class AdminUiTest {
         compose.onNodeWithText("Heute keine.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Noch keine Läufe aufgezeichnet.").performScrollTo().assertIsDisplayed()
         ui.shot("system-healthy")
+    }
+
+    @Test
+    fun `the statistics show the app crashes and lead to the single ones`() {
+        val viewModel = AdminDashboardViewModel(repository)
+        ui.show { AdminDashboardScreen(viewModel) }
+        compose.onNodeWithText("05.12.: 5 auf 4 Geräten", substring = true).performScrollTo().assertIsDisplayed()
+        ui.shot("dashboard-crashes")
+        compose.onNodeWithTag("admin.crashes.issues").performScrollTo().performClick()
+        assertEquals(StaffRoute.AdminIssues, ui.top)
+    }
+
+    @Test
+    fun `the issues open their source, are marked done and page on`() {
+        val viewModel = IssuesViewModel(repository)
+        ui.show { IssuesScreen(viewModel) }
+        compose.onNodeWithText("2 offen").assertIsDisplayed()
+        compose.onNodeWithText("Google Play · App-Absturz · 3×", substring = true).assertIsDisplayed()
+        ui.shot("issues")
+        compose.onNodeWithText("In der Play Console öffnen").performScrollTo().performClick()
+        assertEquals(listOf(Decoded.issues.data.first().url), ui.web)
+        // Before the confirmations: their snackbar would lie over the button at the bottom. Page 2 brings other entries.
+        repository.issues = Result.success(
+            IssuePage(
+                Decoded.issues.data.map { it.copy(id = it.id + 100) },
+                Decoded.issues.meta.copy(currentPage = 2, lastPage = 2)
+            )
+        )
+        compose.onNodeWithTag("issues.more").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("issues 2 false"))
+        compose.onNodeWithTag("issues.resolve.12").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("resolve 12"))
+        compose.onNodeWithTag("issues.resolve-all").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("resolve all"))
+    }
+
+    @Test
+    fun `no open issues, resolved ones and the missing webhook`() {
+        // Only the fields the server always sends: no environment, message, place or link.
+        val resolved = OperationIssue(
+            id = 30,
+            sourceLabel = "Server",
+            kindLabel = "Fehler",
+            title = "RuntimeException",
+            firstSeenAt = Instant.parse("2026-12-06T09:00:00Z"),
+            lastSeenAt = Instant.parse("2026-12-06T09:00:00Z"),
+            resolvedAt = Instant.parse("2026-12-07T09:00:00Z")
+        )
+        repository.issues = Result.success(IssuePage(listOf(resolved), IssuePage.Meta(open = 0, webhookSet = false)))
+        val viewModel = IssuesViewModel(repository)
+        ui.show { IssuesScreen(viewModel) }
+        compose.onNodeWithText("Nichts offen").assertIsDisplayed()
+        compose.onNodeWithText("Der Nightwatch-Webhook ist aus", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("erledigt ", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("issues.resolve-all").assertDoesNotExist()
+        repository.issues = Result.success(IssuePage(emptyList(), IssuePage.Meta(open = 0)))
+        compose.onNodeWithContentDescription("Erledigte zeigen").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Noch keine Einträge.").performScrollTo().assertIsDisplayed()
+        ui.shot("issues-empty")
     }
 }

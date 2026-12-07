@@ -26,6 +26,7 @@ import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminDashboardViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminIdeasViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesViewModel
+import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.moderation.CaseDetailViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.moderation.ComplaintReviewViewModel
@@ -79,7 +80,8 @@ class RouteScreensTest {
             AdminIdeasViewModel::class -> AdminIdeasViewModel(repository)
             AdminPaymentsViewModel::class -> AdminPaymentsViewModel(repository)
             DataBreachesViewModel::class -> DataBreachesViewModel(repository)
-            else -> SystemViewModel(repository)
+            SystemViewModel::class -> SystemViewModel(repository)
+            else -> IssuesViewModel(repository)
         } as T
     }
 
@@ -96,6 +98,7 @@ class RouteScreensTest {
             get(AdminPaymentsViewModel::class)
             get(DataBreachesViewModel::class)
             get(SystemViewModel::class)
+            get(IssuesViewModel::class)
         }
         var route: StaffRoute by mutableStateOf(StaffRoute.Moderation)
         compose.setContent {
@@ -126,5 +129,7 @@ class RouteScreensTest {
         compose.onNodeWithText("Neue Datenpanne erfassen").assertExists()
         route = StaffRoute.AdminSystem
         compose.onNodeWithText("Systemzustand").assertExists()
+        route = StaffRoute.AdminIssues
+        compose.onNodeWithText("Fehler und Probleme").assertExists()
     }
 }

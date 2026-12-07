@@ -258,4 +258,7 @@ sealed interface StaffRoute : AppRoute {
 
     /** System (/admin/system). */
     @Serializable data object AdminSystem : StaffRoute
+
+    /** Fehler und Probleme: server errors, Nightwatch issues and app crashes (/admin/fehler). */
+    @Serializable data object AdminIssues : StaffRoute
 }

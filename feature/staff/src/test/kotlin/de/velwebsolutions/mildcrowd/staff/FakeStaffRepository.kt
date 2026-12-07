@@ -12,12 +12,14 @@ import de.velwebsolutions.mildcrowd.staff.api.CaseSummary
 import de.velwebsolutions.mildcrowd.staff.api.ComplaintDetail
 import de.velwebsolutions.mildcrowd.staff.api.DataBreach
 import de.velwebsolutions.mildcrowd.staff.api.IdeaStatusInput
+import de.velwebsolutions.mildcrowd.staff.api.IssuePage
 import de.velwebsolutions.mildcrowd.staff.api.ModerationCaseDetail
 import de.velwebsolutions.mildcrowd.staff.api.ModerationOverview
 import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.api.NewBreach
 import de.velwebsolutions.mildcrowd.staff.api.PaymentPage
 import de.velwebsolutions.mildcrowd.staff.api.PaymentRecord
+import de.velwebsolutions.mildcrowd.staff.api.PushSetting
 import de.velwebsolutions.mildcrowd.staff.api.QueueFilter
 import de.velwebsolutions.mildcrowd.staff.api.RolePage
 import de.velwebsolutions.mildcrowd.staff.api.RoleUser
@@ -48,6 +50,7 @@ object Decoded {
     val payments get() = plain(Fixtures.payments, PaymentPage.serializer())
     val breaches get() = plain(Fixtures.breaches, BreachRegister.serializer())
     val system get() = data(Fixtures.system, SystemStatus.serializer())
+    val issues get() = plain(Fixtures.issues, IssuePage.serializer())
 }
 
 /**
@@ -81,6 +84,9 @@ class FakeStaffRepository : StaffRepository {
     var breaches: Result<BreachRegister> = Result.success(Decoded.breaches)
     var breachAction: Result<Confirmed<DataBreach>> = Result.success(Confirmed(Decoded.breaches.data.first(), "Vermerkt."))
     var system: Result<SystemStatus> = Result.success(Decoded.system)
+    var push: Result<Confirmed<PushSetting>>? = null
+    var issues: Result<IssuePage> = Result.success(Decoded.issues)
+    var issueAction: Result<String> = Result.success("1 Eintrag erledigt.")
 
     private fun <T> answer(call: String, result: Result<T>): T {
         calls += call
@@ -206,6 +212,22 @@ class FakeStaffRepository : StaffRepository {
     override suspend fun closeBreach(id: Int) = answer("close $id", breachAction)
 
     override suspend fun system() = answer("system", system)
+
+    override suspend fun setModerationPush(enabled: Boolean) = answer(
+        "push $enabled",
+        push ?: Result.success(
+            Confirmed(
+                PushSetting(enabled),
+                if (enabled) "Du bekommst Pushes zur Moderation." else "Pushes zur Moderation sind für dich aus."
+            )
+        )
+    )
+
+    override suspend fun issues(withResolved: Boolean, page: Int) = answer("issues $page $withResolved", issues)
+
+    override suspend fun resolveIssue(id: Int) = answer("resolve $id", issueAction.map { Decoded.issues.data.first { it.id == id } })
+
+    override suspend fun resolveAllIssues() = answer("resolve all", issueAction)
 
     companion object {
         /** A server error as the API client reports it. */
