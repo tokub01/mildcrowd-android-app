@@ -55,6 +55,8 @@ class DeepLinkTest {
         assertEquals(LiveRoute.Settings, route("https://mildcrowd.com/app/hinweise/einstellungen"))
         assertEquals(MembershipRoute.Invoice(9), route("https://mildcrowd.com/app/mitgliedschaft/rechnungen/9"))
         assertEquals(StaffRoute.ModerationCase(3), route("https://mildcrowd.com/moderation/cases/3"))
+        assertEquals(StaffRoute.Moderation, route("https://mildcrowd.com/moderation"))
+        assertEquals(StaffRoute.ModerationQueue("in_review"), route("https://mildcrowd.com/moderation?status=in_review"))
         assertEquals(StaffRoute.AdminSystem, route("https://mildcrowd.com/admin/system"))
         assertEquals(StaffRoute.AdminIssues, route("https://mildcrowd.com/admin/fehler"))
         assertEquals(MembershipRoute.Overview, route("mildcrowd://mitgliedschaft?checkout=abc"))

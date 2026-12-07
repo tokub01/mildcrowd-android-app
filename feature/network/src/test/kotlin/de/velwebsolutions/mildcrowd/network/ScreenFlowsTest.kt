@@ -334,6 +334,10 @@ class ScreenFlowsTest {
         switchTo { CrowdStatisticsScreen("stadtgarten", model12) }
         text("Statistik: Stadtgarten").assertIsDisplayed()
         capture("crowd-statistics")
+        // Members, hosts and Posts lead to the crowd's page; removed Posts are listed nowhere.
+        compose.onNodeWithTag("stat.Von euch entfernte Posts").assertDoesNotExist()
+        compose.onNodeWithTag("stat.Mitglieder").performClick()
+        assertEquals(NetworkRoute.Crowd("stadtgarten"), navigator.stack(MainTab.Source).last())
     }
 
     @Test

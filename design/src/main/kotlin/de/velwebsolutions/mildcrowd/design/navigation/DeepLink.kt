@@ -99,7 +99,7 @@ object DeepLink {
 
             1 -> return when (parts[0]) {
                 "app" -> NetworkRoute.Source
-                "moderation" -> StaffRoute.Moderation
+                "moderation" -> query["status"]?.let(StaffRoute::ModerationQueue) ?: StaffRoute.Moderation
                 "admin" -> StaffRoute.AdminDashboard
                 "mitglied-werden" -> MembershipRoute.Checkout
                 "mitgliedschaft" -> MembershipRoute.Overview

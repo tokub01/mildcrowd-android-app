@@ -35,6 +35,7 @@ import de.velwebsolutions.mildcrowd.staff.ui.moderation.RolesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.moderation.SuspensionsViewModel
 import java.lang.reflect.Proxy
 import kotlin.reflect.KClass
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,16 +72,29 @@ class RouteScreensTest {
     private val factory = object : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T = when (modelClass) {
-            ModerationOverviewViewModel::class -> ModerationOverviewViewModel(repository)
+            ModerationOverviewViewModel::class -> ModerationOverviewViewModel(
+                repository,
+                extras[ViewModelProvider.VIEW_MODEL_KEY]?.removePrefix("moderation-")?.ifEmpty { null }
+            )
+
             CaseDetailViewModel::class -> CaseDetailViewModel(2, repository, files)
+
             ComplaintReviewViewModel::class -> ComplaintReviewViewModel(1, repository)
+
             RolesViewModel::class -> RolesViewModel(repository)
+
             SuspensionsViewModel::class -> SuspensionsViewModel(repository)
+
             AdminDashboardViewModel::class -> AdminDashboardViewModel(repository)
+
             AdminIdeasViewModel::class -> AdminIdeasViewModel(repository)
+
             AdminPaymentsViewModel::class -> AdminPaymentsViewModel(repository)
+
             DataBreachesViewModel::class -> DataBreachesViewModel(repository)
+
             SystemViewModel::class -> SystemViewModel(repository)
+
             else -> IssuesViewModel(repository)
         } as T
     }
@@ -88,7 +102,8 @@ class RouteScreensTest {
     @Test
     fun `every staff route shows its screen`() {
         ViewModelProvider.create(store, factory).apply {
-            get(ModerationOverviewViewModel::class)
+            get("moderation-", ModerationOverviewViewModel::class)
+            get("moderation-in_review", ModerationOverviewViewModel::class)
             get("case-2", CaseDetailViewModel::class)
             get("complaint-1", ComplaintReviewViewModel::class)
             get(RolesViewModel::class)
@@ -131,5 +146,10 @@ class RouteScreensTest {
         compose.onNodeWithText("Systemzustand").assertExists()
         route = StaffRoute.AdminIssues
         compose.onNodeWithText("Fehler und Probleme").assertExists()
+        // A statistics tile opens the queue with its status.
+        route = StaffRoute.ModerationQueue("in_review")
+        compose.onNodeWithText("Warteschlange").assertExists()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("cases 1 in_review"))
     }
 }

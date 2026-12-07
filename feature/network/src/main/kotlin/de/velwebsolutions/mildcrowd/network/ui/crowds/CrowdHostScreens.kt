@@ -18,6 +18,7 @@ import de.velwebsolutions.mildcrowd.design.components.PageHeader
 import de.velwebsolutions.mildcrowd.design.components.TierLoadableView
 import de.velwebsolutions.mildcrowd.design.navigation.LocalNavigator
 import de.velwebsolutions.mildcrowd.design.navigation.MainTab
+import de.velwebsolutions.mildcrowd.design.navigation.NetworkRoute
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdColors
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
 import de.velwebsolutions.mildcrowd.network.ui.components.NetworkPage
@@ -122,7 +123,16 @@ fun CrowdStatisticsScreen(
                             stats.totals.posts30Days to "Posts in 30 Tagen",
                             stats.totals.activeAuthors30Days to "Menschen, die in 30 Tagen geschrieben haben",
                             stats.totals.removed to "Von euch entfernte Posts"
+                        ),
+                        // Members, hosts and Posts are on the crowd's page, like the web; removed Posts are listed nowhere.
+                        links = listOf(
+                            "Mitglieder",
+                            "Gastgeber:innen",
+                            "Posts insgesamt",
+                            "Posts in 30 Tagen",
+                            "Menschen, die in 30 Tagen geschrieben haben"
                         )
+                            .associateWith { NetworkRoute.Crowd(slug) }
                     )
                 }
                 block("weeks") {

@@ -21,12 +21,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.velwebsolutions.mildcrowd.core.format.GermanTime
+import de.velwebsolutions.mildcrowd.design.components.pressable
+import de.velwebsolutions.mildcrowd.design.navigation.AppRoute
+import de.velwebsolutions.mildcrowd.design.navigation.LocalNavigator
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdColors
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdRadius
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
@@ -34,12 +38,15 @@ import java.text.NumberFormat
 import java.time.Instant
 import java.util.Locale
 
-/** One number with a label (`x-network.stat`). */
+/** One number with a label (`x-network.stat`); with a [route] the whole tile opens the page behind the number. */
 @Composable
-fun StatTile(value: Int, label: String, modifier: Modifier = Modifier) {
+fun StatTile(value: Int, label: String, modifier: Modifier = Modifier, route: AppRoute? = null) {
     val formatted = NumberFormat.getIntegerInstance(Locale.GERMANY).format(value)
+    val navigator = LocalNavigator.current
+    val link = if (route == null) Modifier else Modifier.pressable({ navigator.open(route) }).testTag("stat.$label")
     Column(
         modifier
+            .then(link)
             .defaultMinSize(minHeight = 96.dp)
             .background(MildcrowdColors.Paper, RoundedCornerShape(MildcrowdRadius.S.dp))
             .padding(18.dp)
@@ -47,17 +54,17 @@ fun StatTile(value: Int, label: String, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(formatted, style = MildcrowdType.figure(), color = MildcrowdColors.Night)
-        Text(label, style = MildcrowdType.Small, color = MildcrowdColors.Ink2)
+        Text(if (route == null) label else "$label ›", style = MildcrowdType.Small, color = MildcrowdColors.Ink2)
     }
 }
 
-/** A grid of number tiles, two per row on phones. */
+/** A grid of number tiles, two per row on phones; a tile whose label is a key of [links] opens that page. */
 @Composable
-fun StatGrid(tiles: List<Pair<Int, String>>, modifier: Modifier = Modifier) {
+fun StatGrid(tiles: List<Pair<Int, String>>, modifier: Modifier = Modifier, links: Map<String, AppRoute> = emptyMap()) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { (value, label) -> StatTile(value, label, Modifier.weight(1f).fillMaxHeight()) }
+                row.forEach { (value, label) -> StatTile(value, label, Modifier.weight(1f).fillMaxHeight(), links[label]) }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
