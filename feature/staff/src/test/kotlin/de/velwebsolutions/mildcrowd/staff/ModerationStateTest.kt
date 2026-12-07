@@ -69,6 +69,15 @@ class ModerationStateTest {
     }
 
     @Test
+    fun `the push switch answers even while the start page could not load`() = runTest {
+        repository.overview = FakeStaffRepository.failure("Offline")
+        val viewModel = ModerationOverviewViewModel(repository)
+        viewModel.setPush(false)
+        assertTrue(viewModel.state.value.overview is Loadable.Failed)
+        assertEquals("Pushes zur Moderation sind für dich aus.", viewModel.state.value.message)
+    }
+
+    @Test
     fun `the queue pages on and a failed page is a toast`() = runTest {
         repository.cases = Result.success(morePages)
         val viewModel = ModerationOverviewViewModel(repository)

@@ -8,6 +8,7 @@ import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemViewModel
+import de.velwebsolutions.mildcrowd.staff.ui.components.StaffDate
 import de.velwebsolutions.mildcrowd.testing.MainDispatcherRule
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceTimeBy
@@ -279,5 +280,15 @@ class AdminStateTest {
         viewModel.load()
         assertTrue("a failed refresh keeps the list", viewModel.state.value.page.valueOrNull != null)
         assertTrue(IssuesViewModel(repository).state.value.page is Loadable.Failed)
+    }
+
+    @Test
+    fun `a single page of issues asks for no further one, and an odd crash day stays as sent`() = runTest {
+        repository.issues = Result.success(Decoded.issues.copy(meta = Decoded.issues.meta.copy(currentPage = 1, lastPage = 1)))
+        val viewModel = IssuesViewModel(repository)
+        viewModel.loadMore()
+        assertFalse(repository.calls.any { it.startsWith("issues 2") })
+        assertEquals("05.12.", StaffDate.isoDay("2026-12-05"))
+        assertEquals("heute", StaffDate.isoDay("heute"))
     }
 }
