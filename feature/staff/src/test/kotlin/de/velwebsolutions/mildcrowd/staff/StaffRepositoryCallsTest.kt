@@ -77,7 +77,8 @@ class StaffRepositoryCallsTest {
             Stub("POST", "staff/moderation/suspensions/1/release", json = """{"message":"Freigegeben."}"""),
             Stub("POST", "staff/moderation/roles/3/email-confirmation", json = confirmedFirst(Fixtures.roles, "Bestätigt.")),
             Stub("POST", "staff/moderation/roles/3/password-link", json = confirmedFirst(Fixtures.roles, "Link gesendet.")),
-            Stub("PUT", "staff/moderation/roles/3/password", json = confirmedFirst(Fixtures.roles, "Gesetzt."))
+            Stub("PUT", "staff/moderation/roles/3/password", json = confirmedFirst(Fixtures.roles, "Gesetzt.")),
+            Stub("DELETE", "staff/moderation/roles/3/two-factor", json = confirmedFirst(Fixtures.roles, "2FA aus."))
         )
         assertEquals("Geprüft.", repository.review(1, "upheld", "Bleibt.", statement).message)
         assertEquals("Bleibt.", field(transport.lastObject("staff/moderation/complaints/1/review"), "explanation"))
@@ -89,6 +90,8 @@ class StaffRepositoryCallsTest {
         assertEquals("Link gesendet.", repository.sendPasswordLink(3).message)
         assertEquals("Gesetzt.", repository.setPassword(3, "geheim-123").message)
         assertEquals("geheim-123", field(transport.lastObject("staff/moderation/roles/3/password"), "password"))
+        assertEquals("2FA aus.", repository.disableTwoFactor(3, "Antwort von der Konto-E-Mail").message)
+        assertEquals("Antwort von der Konto-E-Mail", field(transport.lastObject("staff/moderation/roles/3/two-factor"), "check"))
     }
 
     @Test

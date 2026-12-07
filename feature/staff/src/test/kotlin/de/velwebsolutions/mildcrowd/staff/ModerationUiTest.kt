@@ -878,6 +878,29 @@ class ModerationUiTest {
     }
 
     @Test
+    fun `the operator account switches off a lost second factor after noting the check`() {
+        val roles = Decoded.roles
+        val withTwoFactor = roles.data[0].copy(accessManageable = true, twoFactorEnabled = true)
+        val without = roles.data[2].copy(accessManageable = true, twoFactorEnabled = false)
+        repository.roles = Result.success(roles.copy(data = listOf(withTwoFactor, roles.data[1], without)))
+        val viewModel = RolesViewModel(repository)
+        ui.show { RolesScreen(viewModel) }
+        compose.onNodeWithText("Die Zwei-Faktor-Anmeldung schaltest du nur aus", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("roles.twoFactor.${without.id}").assertDoesNotExist()
+        compose.onNodeWithTag("roles.twoFactor.${withTwoFactor.id}").performScrollTo().assertIsNotEnabled()
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("roles.twoFactorCheck.${withTwoFactor.id}"))).performScrollTo()
+            .performTextInput("Antwort von der Konto-E-Mail")
+        compose.onNodeWithTag("roles.twoFactor.${withTwoFactor.id}").performScrollTo().performClick()
+        compose.onNodeWithText("Zwei-Faktor-Anmeldung von ${withTwoFactor.displayName} ausschalten?", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Abbrechen").performClick()
+        assertFalse("nothing without the confirmation", repository.calls.any { it.startsWith("two-factor") })
+        compose.onNodeWithTag("roles.twoFactor.${withTwoFactor.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("roles.twoFactor.confirm").performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("two-factor ${withTwoFactor.id} Antwort von der Konto-E-Mail"))
+    }
+
+    @Test
     fun `without operator rights there is no access section`() {
         val viewModel = RolesViewModel(repository)
         ui.show { RolesScreen(viewModel) }

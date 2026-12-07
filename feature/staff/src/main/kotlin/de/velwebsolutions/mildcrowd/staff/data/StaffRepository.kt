@@ -35,6 +35,7 @@ import de.velwebsolutions.mildcrowd.staff.api.StaffService
 import de.velwebsolutions.mildcrowd.staff.api.StatementOfReasons
 import de.velwebsolutions.mildcrowd.staff.api.SuspensionList
 import de.velwebsolutions.mildcrowd.staff.api.SystemStatus
+import de.velwebsolutions.mildcrowd.staff.api.TwoFactorCheckBody
 import de.velwebsolutions.mildcrowd.staff.api.TypeBody
 import javax.inject.Inject
 
@@ -82,6 +83,9 @@ interface StaffRepository {
 
     /** Operator account only: sets a new password; the account is signed out everywhere and told by mail. */
     suspend fun setPassword(userId: Int, password: String): Confirmed<RoleUser>
+
+    /** Operator account only: switches off a lost second factor; [check] notes how the owner was checked (logged). */
+    suspend fun disableTwoFactor(userId: Int, check: String): Confirmed<RoleUser>
 
     suspend fun suspensions(): SuspensionList
 
@@ -192,6 +196,8 @@ class DefaultStaffRepository @Inject constructor(private val client: ApiClient) 
     override suspend fun sendPasswordLink(userId: Int) = service.sendPasswordLink(userId)
 
     override suspend fun setPassword(userId: Int, password: String) = service.setPassword(userId, PasswordBody(password))
+
+    override suspend fun disableTwoFactor(userId: Int, check: String) = service.disableTwoFactor(userId, TwoFactorCheckBody(check))
 
     override suspend fun suspensions() = service.suspensions().data
 

@@ -3,6 +3,7 @@ package de.velwebsolutions.mildcrowd.staff.ui.moderation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -65,6 +66,13 @@ fun RolesScreen(viewModel: RolesViewModel = hiltViewModel()) {
                         style = MildcrowdType.Small,
                         color = MildcrowdColors.Ink2
                     )
+                    Text(
+                        "Die Zwei-Faktor-Anmeldung schaltest du nur aus, wenn jemand Handy, Wiederherstellungscodes und die " +
+                            "hinterlegte Nummer verloren hat und du geprüft hast, dass es wirklich das eigene Konto ist. " +
+                            "Notiere, wie du geprüft hast; das wird protokolliert.",
+                        style = MildcrowdType.Small,
+                        color = MildcrowdColors.Ink2
+                    )
                 }
                 users.forEach { user -> RoleRow(user, state, viewModel) }
                 if (state.hasMore) LoadMoreButton("Weitere Konten laden", viewModel::loadMore, Modifier.testTag("roles.more"))
@@ -97,7 +105,10 @@ private fun RoleRow(user: RoleUser, state: RolesUiState, viewModel: RolesViewMod
                 }, Modifier.testTag("roles.save.${user.id}"), kind = MildcrowdButtonKind.Secondary, fullWidth = false)
             }
         }
-        if (user.accessManageable) AccessSection(user, state.passwords[user.id].orEmpty(), viewModel)
+        if (user.accessManageable) {
+            AccessSection(user, state.passwords[user.id].orEmpty(), viewModel)
+            if (user.twoFactorEnabled) TwoFactorSection(user, state.twoFactorChecks[user.id].orEmpty(), viewModel)
+        }
         state.errors[user.id]?.let { FieldError(it, Modifier.padding(top = 8.dp)) }
     }
 }
@@ -167,5 +178,42 @@ private fun AccessSection(user: RoleUser, password: String, viewModel: RolesView
                 enabled = password.isNotEmpty()
             )
         }
+    }
+}
+
+/**
+ * Operator account only: switch off a lost second factor with a note on how the owner was checked, asked first with
+ * the web's question (moderation/roles.blade.php).
+ */
+@Composable
+private fun TwoFactorSection(user: RoleUser, check: String, viewModel: RolesViewModel) {
+    val scope = rememberCoroutineScope()
+    var disabling by remember { mutableStateOf(false) }
+    if (disabling) {
+        ConfirmDialog(
+            "Zwei-Faktor-Anmeldung von ${user.displayName} ausschalten? Nur, wenn du sicher bist, dass die Person die Inhaberin " +
+                "des Kontos ist. Das Konto wird überall abgemeldet.",
+            "2FA ausschalten",
+            { scope.launch { viewModel.disableTwoFactor(user) } },
+            { disabling = false },
+            destructive = true,
+            confirmTag = "roles.twoFactor.confirm"
+        )
+    }
+    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        MildcrowdTextField(
+            "Wie geprüft? (z. B. Antwort von der Konto-E-Mail)",
+            check,
+            { viewModel.typeTwoFactorCheck(user.id, it) },
+            Modifier.fillMaxWidth().testTag("roles.twoFactorCheck.${user.id}")
+        )
+        MildcrowdButton(
+            "2FA ausschalten",
+            { disabling = true },
+            Modifier.testTag("roles.twoFactor.${user.id}"),
+            kind = MildcrowdButtonKind.Secondary,
+            fullWidth = false,
+            enabled = check.isNotBlank()
+        )
     }
 }
