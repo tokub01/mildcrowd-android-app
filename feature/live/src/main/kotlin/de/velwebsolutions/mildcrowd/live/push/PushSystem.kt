@@ -129,8 +129,12 @@ class AndroidPushSystem(private val context: Context) : PushSystem {
     override suspend fun token(): String? {
         if (!isConfigured) return null
         // isConfigured guarantees Firebase's default app, so getInstance() cannot fail here.
+        val messaging = FirebaseMessaging.getInstance()
+        // The manifest keeps auto-init off until the member switches push on; from then on Firebase may renew the
+        // token by itself (documented way to re-enable it).
+        messaging.isAutoInitEnabled = true
         return suspendCancellableCoroutine { continuation ->
-            FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+            messaging.token.addOnCompleteListener { task ->
                 continuation.resume(tokenOf(task))
             }
         }
@@ -139,8 +143,11 @@ class AndroidPushSystem(private val context: Context) : PushSystem {
     @Suppress("DEPRECATION")
     override suspend fun deleteToken() {
         if (!isConfigured) return
+        val messaging = FirebaseMessaging.getInstance()
+        // Otherwise Firebase would create a new token at the next start although push is off.
+        messaging.isAutoInitEnabled = false
         suspendCancellableCoroutine { continuation ->
-            FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { continuation.resume(Unit) }
+            messaging.deleteToken().addOnCompleteListener { continuation.resume(Unit) }
         }
     }
 

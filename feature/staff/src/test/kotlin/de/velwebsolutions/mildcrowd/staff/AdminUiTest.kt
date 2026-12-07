@@ -25,6 +25,7 @@ import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.api.MolliePayment
 import de.velwebsolutions.mildcrowd.staff.api.OperationIssue
 import de.velwebsolutions.mildcrowd.staff.api.PaymentRecord
+import de.velwebsolutions.mildcrowd.staff.api.StatTile
 import de.velwebsolutions.mildcrowd.staff.api.SystemStatus
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminDashboardScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminDashboardViewModel
@@ -361,6 +362,42 @@ class AdminUiTest {
         compose.onNodeWithText("Heute keine.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Noch keine Läufe aufgezeichnet.").performScrollTo().assertIsDisplayed()
         ui.shot("system-healthy")
+    }
+
+    @Test
+    fun `a tile with a page opens it, in the app or on the website`() {
+        val dashboard = Decoded.dashboard
+        fun linked(tiles: List<StatTile>, index: Int, url: String) = tiles.mapIndexed { at, tile ->
+            if (at ==
+                index
+            ) {
+                tile.copy(url = url)
+            } else {
+                tile
+            }
+        }
+        repository.dashboard = Result.success(
+            dashboard.copy(
+                members = dashboard.members.copy(tiles = linked(dashboard.members.tiles, 0, "https://mildcrowd.com/admin/zahlungen")),
+                referrals = dashboard.referrals.copy(
+                    tiles = linked(dashboard.referrals.tiles, 4, "https://mildcrowd.com/admin/freimonate")
+                ),
+                moderation = dashboard.moderation.copy(
+                    tiles = linked(dashboard.moderation.tiles, 0, "https://mildcrowd.com/moderation?status=open")
+                )
+            )
+        )
+        val viewModel = AdminDashboardViewModel(repository)
+        ui.show { AdminDashboardScreen(viewModel) }
+        compose.onNodeWithText("zahlende Mitglieder ›").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Kosten (Listenpreis)").assertExists()
+        compose.onNodeWithTag("tile.Kosten (Listenpreis)").assertDoesNotExist()
+        compose.onNodeWithTag("tile.zahlende Mitglieder").performScrollTo().performClick()
+        assertEquals(StaffRoute.AdminPayments, ui.top)
+        compose.onNodeWithTag("tile.offene Fälle").performScrollTo().performClick()
+        assertEquals(StaffRoute.ModerationQueue("open"), ui.top)
+        compose.onNodeWithTag("tile.Freimonate wartend").performScrollTo().performClick()
+        assertEquals(listOf("https://mildcrowd.com/admin/freimonate"), ui.web)
     }
 
     @Test

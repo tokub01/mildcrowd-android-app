@@ -4,11 +4,13 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.velwebsolutions.mildcrowd.core.auth.Session
 import de.velwebsolutions.mildcrowd.core.model.Loadable
 import de.velwebsolutions.mildcrowd.core.network.ApiError
 import de.velwebsolutions.mildcrowd.core.network.CommonApi
 import de.velwebsolutions.mildcrowd.core.network.Confirmed
 import de.velwebsolutions.mildcrowd.design.components.AvatarTint
+import de.velwebsolutions.mildcrowd.design.navigation.NetworkRoute
 import de.velwebsolutions.mildcrowd.network.NetworkSignals
 import de.velwebsolutions.mildcrowd.network.api.FriendLists
 import de.velwebsolutions.mildcrowd.network.api.GroupLanding
@@ -291,8 +293,13 @@ class FriendsViewModel @Inject constructor(private val repository: NetworkReposi
 
 /** "Deine Zahlen" (/app/statistik). */
 @HiltViewModel
-class StatisticsViewModel @Inject constructor(private val repository: NetworkRepository) : NetworkViewModel() {
+class StatisticsViewModel @Inject constructor(private val repository: NetworkRepository, private val session: Session? = null) :
+    NetworkViewModel() {
     private val mutableStatistics = MutableStateFlow<Loadable<MemberStatistics>>(Loadable.Idle)
+
+    /** The own profile, where the Post figures lead; none without a username. */
+    val ownProfile: NetworkRoute.Profile?
+        get() = session?.me?.username?.takeIf { it.isNotEmpty() }?.let(NetworkRoute::Profile)
     val statistics: StateFlow<Loadable<MemberStatistics>> = mutableStatistics.asStateFlow()
 
     suspend fun load() {

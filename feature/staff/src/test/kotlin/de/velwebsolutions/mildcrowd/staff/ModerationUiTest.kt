@@ -161,7 +161,7 @@ class ModerationUiTest {
             it.copy(navigation = it.navigation.copy(canManageRoles = false, canAdministrate = false), sources = emptyList())
         }
         val viewModel = ModerationOverviewViewModel(repository.apply { this.overview = Result.success(overview) })
-        ui.show { ModerationOverviewScreen(viewModel) }
+        ui.show { ModerationOverviewScreen(viewModel = viewModel) }
         compose.onNodeWithTag("queue.source").assertDoesNotExist()
         compose.onNodeWithTag("staff.nav.roles").assertDoesNotExist()
         compose.onNodeWithTag("staff.nav.admin").assertDoesNotExist()

@@ -246,7 +246,11 @@ fun StatisticsScreen(viewModel: StatisticsViewModel = hiltViewModel<StatisticsVi
                             stats.totals.reactions to "Reaktionen erhalten",
                             stats.totals.replies to "Antworten erhalten",
                             stats.totals.carries to "Mal geteilt"
-                        )
+                        ),
+                        // The Post figures lead to the own profile, like the web; followers have no list.
+                        links = viewModel.ownProfile?.let { profile ->
+                            listOf("Posts", "Reaktionen erhalten", "Antworten erhalten", "Mal geteilt").associateWith { profile }
+                        }.orEmpty()
                     )
                 }
                 block("weeks") {
