@@ -216,7 +216,10 @@ class FakeStaffRepository : StaffRepository {
     override suspend fun setModerationPush(enabled: Boolean) = answer(
         "push $enabled",
         push ?: Result.success(
-            Confirmed(PushSetting(enabled), if (enabled) "Du bekommst Pushes zur Moderation." else "Pushes zur Moderation sind für dich aus.")
+            Confirmed(
+                PushSetting(enabled),
+                if (enabled) "Du bekommst Pushes zur Moderation." else "Pushes zur Moderation sind für dich aus."
+            )
         )
     )
 

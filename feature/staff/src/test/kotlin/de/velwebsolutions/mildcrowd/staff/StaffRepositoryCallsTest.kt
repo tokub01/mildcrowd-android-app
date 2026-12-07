@@ -150,7 +150,11 @@ class StaffRepositoryCallsTest {
             Stub("GET", "staff/admin/issues", json = Fixtures.issues),
             Stub("POST", "staff/admin/issues/12/resolve", json = confirmedFirst(Fixtures.issues)),
             Stub("POST", "staff/admin/issues/resolve-all", json = """{"message":"2 Einträge erledigt."}"""),
-            Stub("PUT", "staff/moderation/push", json = """{"message":"Pushes zur Moderation sind für dich aus.","data":{"moderation_push":false}}""")
+            Stub(
+                "PUT",
+                "staff/moderation/push",
+                json = """{"message":"Pushes zur Moderation sind für dich aus.","data":{"moderation_push":false}}"""
+            )
         )
         repository.recordBreach(NewBreach(title = "Panne"))
         repository.recordBreachReport(1, "BfDI 1/26")
