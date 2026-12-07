@@ -526,7 +526,8 @@ class RolesViewModel @Inject constructor(private val repository: StaffRepository
     }
 
     /** Types the note of [userId] on how the owner was checked (sent with [disableTwoFactor]). */
-    fun typeTwoFactorCheck(userId: Int, check: String) = mutableState.update { it.copy(twoFactorChecks = it.twoFactorChecks + (userId to check)) }
+    fun typeTwoFactorCheck(userId: Int, check: String) =
+        mutableState.update { it.copy(twoFactorChecks = it.twoFactorChecks + (userId to check)) }
 
     /** Operator account only: switches off the second factor of [user]; the note is cleared once the server took it. */
     suspend fun disableTwoFactor(user: RoleUser) {
