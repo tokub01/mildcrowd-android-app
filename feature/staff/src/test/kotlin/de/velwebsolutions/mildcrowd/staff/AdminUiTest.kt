@@ -375,7 +375,13 @@ class AdminUiTest {
         ui.shot("issues")
         compose.onNodeWithText("In der Play Console öffnen").performScrollTo().performClick()
         assertEquals(listOf(Decoded.issues.data.first().url), ui.web)
-        // Before the confirmations: their snackbar would lie over the button at the bottom.
+        // Before the confirmations: their snackbar would lie over the button at the bottom. Page 2 brings other entries.
+        repository.issues = Result.success(
+            IssuePage(
+                Decoded.issues.data.map { it.copy(id = it.id + 100) },
+                Decoded.issues.meta.copy(currentPage = 2, lastPage = 2)
+            )
+        )
         compose.onNodeWithTag("issues.more").performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue(repository.calls.contains("issues 2 false"))
