@@ -445,4 +445,25 @@ class ModerationStateTest {
         viewModel.setPassword(user)
         assertTrue("without a typed password the server names what is missing", repository.calls.contains("password ${user.id} "))
     }
+
+    @Test
+    fun `the operator switches off a lost second factor only with a note the server accepts`() = runTest {
+        val viewModel = RolesViewModel(repository)
+        val user = Decoded.roles.data.first().copy(accessManageable = true, twoFactorEnabled = true)
+
+        viewModel.typeTwoFactorCheck(user.id, "kurz")
+        repository.access = FakeStaffRepository.invalid("check" to "Mindestens 10 Zeichen.")
+        viewModel.disableTwoFactor(user)
+        assertEquals("Mindestens 10 Zeichen.", viewModel.state.value.errors[user.id])
+        assertEquals("a refused note stays in the field", "kurz", viewModel.state.value.twoFactorChecks[user.id])
+
+        repository.access = null
+        viewModel.typeTwoFactorCheck(user.id, "Antwort von der Konto-E-Mail")
+        viewModel.disableTwoFactor(user)
+        assertTrue(repository.calls.contains("two-factor ${user.id} Antwort von der Konto-E-Mail"))
+        assertEquals("2FA aus.", viewModel.state.value.message)
+        assertEquals(null, viewModel.state.value.twoFactorChecks[user.id])
+        viewModel.disableTwoFactor(user)
+        assertTrue("without a note the server names what is missing", repository.calls.contains("two-factor ${user.id} "))
+    }
 }

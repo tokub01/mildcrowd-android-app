@@ -163,6 +163,9 @@ class FakeStaffRepository : StaffRepository {
 
     override suspend fun setPassword(userId: Int, password: String) = answer("password $userId $password", accessAnswer(userId, "Gesetzt."))
 
+    override suspend fun disableTwoFactor(userId: Int, check: String) =
+        answer("two-factor $userId $check", accessAnswer(userId, "2FA aus."))
+
     override suspend fun suspensions() = answer("suspensions", suspensions)
 
     override suspend fun release(suspensionId: Int) = answer("release $suspensionId", release)

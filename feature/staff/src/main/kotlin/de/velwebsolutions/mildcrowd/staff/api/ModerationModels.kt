@@ -385,8 +385,10 @@ data class RoleUser(
     val choosableRoles: List<String> = emptyList(),
     /** Whether the address is confirmed. */
     val emailVerified: Boolean = false,
-    /** Confirm e-mail, password link and new password: only the operator account, never for itself. */
-    val accessManageable: Boolean = false
+    /** Confirm e-mail, password link, new password and switching off 2FA: only the operator account, never for itself. */
+    val accessManageable: Boolean = false,
+    /** Whether the account has a confirmed second factor the operator could switch off. */
+    val twoFactorEnabled: Boolean = false
 )
 
 /** `GET staff/moderation/roles` – a page of accounts plus the role names. */
