@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Euro
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -103,6 +104,12 @@ object StaffDate {
 
     /** "3. Aug." for the week chart. */
     fun dayMonth(instant: Instant): String = GermanTime.format(instant, "d. MMM")
+
+    /** A calendar day the server sends as "2026-12-05" written like the web, "05.12."; anything else stays as it is. */
+    fun isoDay(day: String): String {
+        val parts = day.split("-")
+        return if (parts.size == 3) "${parts[2]}.${parts[1]}." else day
+    }
 }
 
 /**
@@ -129,12 +136,13 @@ enum class StaffArea(val key: String, val title: String, val icon: ImageVector, 
     Ideas("ideas", "Ideen", Icons.Outlined.Lightbulb, StaffRoute.AdminIdeas),
     Payments("payments", "Zahlungen", Icons.Outlined.Euro, StaffRoute.AdminPayments),
     Breaches("breaches", "Datenpannen", Icons.Outlined.GppMaybe, StaffRoute.AdminBreaches),
-    System("system", "System", Icons.Outlined.Dns, StaffRoute.AdminSystem)
+    System("system", "System", Icons.Outlined.Dns, StaffRoute.AdminSystem),
+    Issues("issues", "Fehler", Icons.Outlined.BugReport, StaffRoute.AdminIssues)
     ;
 
     companion object {
         /** The admin pages, listed on the moderation start page and on the statistics. */
-        val adminPages = listOf(Ideas, Payments, Breaches, System)
+        val adminPages = listOf(Ideas, Payments, Breaches, Issues, System)
     }
 }
 

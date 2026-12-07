@@ -152,6 +152,7 @@ object DeepLink {
                 "zahlungen" -> StaffRoute.AdminPayments
                 "datenpannen" -> StaffRoute.AdminBreaches
                 "system" -> StaffRoute.AdminSystem
+                "fehler" -> StaffRoute.AdminIssues
                 else -> null
             }
 

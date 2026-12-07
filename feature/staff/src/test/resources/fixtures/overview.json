@@ -102,6 +102,21 @@
    },
    "can_manage_roles": true,
    "can_administrate": true
-  }
+  },
+  "my_moderation_push": true,
+  "sources": [
+   {
+    "value": "content_report",
+    "label": "Meldung"
+   },
+   {
+    "value": "chat_report",
+    "label": "Chat-Meldung"
+   },
+   {
+    "value": "content_check",
+    "label": "Automatische Prüfung"
+   }
+  ]
  }
 }

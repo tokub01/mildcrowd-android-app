@@ -45,6 +45,10 @@ data class PasswordBody(val password: String)
 @Serializable
 data class NoteBody(val note: String)
 
+/** `{"enabled": …}`. */
+@Serializable
+data class EnabledBody(val enabled: Boolean)
+
 /**
  * The staff endpoints (`/api/v1/staff/…`, Laravel routes/api/v1/members/staff.php). Every call needs a staff role
  * with confirmed two-factor sign-in; the admin calls additionally the admin role.
@@ -53,6 +57,10 @@ interface StaffService {
     @GET("staff/moderation/overview")
     suspend fun overview(): DataEnvelope<ModerationOverview>
 
+    /** The own switch „Pushes zur Moderation“. */
+    @PUT("staff/moderation/push")
+    suspend fun setModerationPush(@Body body: EnabledBody): Confirmed<PushSetting>
+
     /** One page of the queue (25 cases), filtered like /moderation. */
     @GET("staff/moderation/cases")
     suspend fun cases(
@@ -60,6 +68,7 @@ interface StaffService {
         @Query("prioritaet") priority: String,
         @Query("meine") mine: String?,
         @Query("suche") search: String?,
+        @Query("art") source: String?,
         @Query("page") page: Int
     ): Page<CaseSummary>
 
@@ -163,4 +172,14 @@ interface StaffService {
 
     @GET("staff/admin/system")
     suspend fun system(): DataEnvelope<SystemStatus>
+
+    /** „Fehler und Probleme“, 50 per page, open first; `erledigt=1` adds the resolved ones. */
+    @GET("staff/admin/issues")
+    suspend fun issues(@Query("erledigt") resolved: String?, @Query("page") page: Int): IssuePage
+
+    @POST("staff/admin/issues/{id}/resolve")
+    suspend fun resolveIssue(@Path("id") id: Int): DataEnvelope<OperationIssue>
+
+    @POST("staff/admin/issues/resolve-all")
+    suspend fun resolveAllIssues(): MessageResponse
 }

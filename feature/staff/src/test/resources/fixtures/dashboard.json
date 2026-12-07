@@ -41,6 +41,34 @@
    ],
    "note": "Für Prozentwert und Warnmail bei 75 % dein Mistral-Ausgabenlimit als MILDCROWD_MISTRAL_MONTHLY_BUDGET eintragen."
   },
+  "app_crashes": {
+   "tiles": [
+    {
+     "value": "1",
+     "label": "offen: iOS (TestFlight)"
+    },
+    {
+     "value": "nicht verbunden",
+     "label": "offen: Android"
+    },
+    {
+     "value": "5",
+     "label": "iOS-Abstürze am 05.12."
+    },
+    {
+     "value": "07.12. 10:20",
+     "label": "zuletzt abgeholt"
+    }
+   ],
+   "apple_days": [
+    {
+     "day": "2026-12-05",
+     "crashes": 5,
+     "devices": 4
+    }
+   ],
+   "note": "Apple meldet Abstürze der Store-Version nur als Tageszahl (frühestens nach einem Tag, ab fünf Nutzer*innen); die Absturzprotokolle dazu zeigt Xcode im Organizer."
+  },
   "members": {
    "tiles": [
     {

@@ -41,6 +41,8 @@ import de.velwebsolutions.mildcrowd.design.components.MildcrowdButton
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdButtonKind
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdScreen
 import de.velwebsolutions.mildcrowd.design.components.Panel
+import de.velwebsolutions.mildcrowd.design.navigation.LocalNavigator
+import de.velwebsolutions.mildcrowd.design.navigation.StaffRoute
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdColors
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdRadius
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
@@ -95,6 +97,7 @@ fun AdminDashboardScreen(viewModel: AdminDashboardViewModel = hiltViewModel()) {
                     TileGrid(stats.ai.tiles)
                     stats.ai.note?.let { Text(it, style = MildcrowdType.Caption, color = MildcrowdColors.Ink2) }
                 }
+                stats.appCrashes?.let { crashes -> CrashSection(crashes) }
                 DashboardSection("Mitglieder und Beiträge") {
                     TileGrid(stats.members.tiles)
                     if (stats.members.byTier.isNotEmpty()) {
@@ -140,6 +143,35 @@ private fun DashboardSection(title: String, subtitle: String? = null, content: @
             modifier = Modifier.semantics { heading() }
         )
         content()
+    }
+}
+
+/** „App-Abstürze“: the tiles, Apple's daily figures and the way to the single crashes under „Fehler“. */
+@Composable
+private fun CrashSection(crashes: AdminDashboard.AppCrashes) {
+    val navigator = LocalNavigator.current
+    DashboardSection("App-Abstürze", "(von Apple und Google gemeldet)") {
+        TileGrid(crashes.tiles)
+        if (crashes.appleDays.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                crashes.appleDays.forEach { day ->
+                    Text(
+                        boldLead(StaffDate.isoDay(day.day), ": ${day.crashes} auf ${day.devices} Geräten"),
+                        style = MildcrowdType.Small,
+                        color = MildcrowdColors.Ink,
+                        modifier = Modifier.background(MildcrowdColors.Paper, CircleShape).padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+        MildcrowdButton(
+            "Einzelne Abstürze unter „Fehler“",
+            { navigator.open(StaffRoute.AdminIssues) },
+            Modifier.testTag("admin.crashes.issues"),
+            kind = MildcrowdButtonKind.Secondary,
+            fullWidth = false
+        )
+        crashes.note?.let { Text(it, style = MildcrowdType.Caption, color = MildcrowdColors.Ink2) }
     }
 }
 
