@@ -11,15 +11,19 @@ import de.velwebsolutions.mildcrowd.staff.api.CaseSummary
 import de.velwebsolutions.mildcrowd.staff.api.ComplaintDetail
 import de.velwebsolutions.mildcrowd.staff.api.ComplaintReview
 import de.velwebsolutions.mildcrowd.staff.api.DataBreach
+import de.velwebsolutions.mildcrowd.staff.api.EnabledBody
 import de.velwebsolutions.mildcrowd.staff.api.IdeaStatusInput
+import de.velwebsolutions.mildcrowd.staff.api.IssuePage
 import de.velwebsolutions.mildcrowd.staff.api.ModerationCaseDetail
 import de.velwebsolutions.mildcrowd.staff.api.ModerationOverview
 import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.api.NewBreach
 import de.velwebsolutions.mildcrowd.staff.api.NoteBody
+import de.velwebsolutions.mildcrowd.staff.api.OperationIssue
 import de.velwebsolutions.mildcrowd.staff.api.PasswordBody
 import de.velwebsolutions.mildcrowd.staff.api.PaymentPage
 import de.velwebsolutions.mildcrowd.staff.api.PaymentRecord
+import de.velwebsolutions.mildcrowd.staff.api.PushSetting
 import de.velwebsolutions.mildcrowd.staff.api.QueueFilter
 import de.velwebsolutions.mildcrowd.staff.api.ReferenceBody
 import de.velwebsolutions.mildcrowd.staff.api.RefundBody
@@ -118,6 +122,17 @@ interface StaffRepository {
     suspend fun closeBreach(id: Int): Confirmed<DataBreach>
 
     suspend fun system(): SystemStatus
+
+    /** The own moderation pushes on or off; answers with the server's confirmation. */
+    suspend fun setModerationPush(enabled: Boolean): Confirmed<PushSetting>
+
+    /** A page of „Fehler und Probleme“; [withResolved] adds the resolved ones. */
+    suspend fun issues(withResolved: Boolean, page: Int = 1): IssuePage
+
+    suspend fun resolveIssue(id: Int): OperationIssue
+
+    /** Marks every open issue done; answers with the server's confirmation. */
+    suspend fun resolveAllIssues(): String
 }
 
 class DefaultStaffRepository @Inject constructor(private val client: ApiClient) : StaffRepository {
@@ -125,11 +140,20 @@ class DefaultStaffRepository @Inject constructor(private val client: ApiClient) 
 
     override suspend fun overview() = service.overview().data
 
+    override suspend fun setModerationPush(enabled: Boolean) = service.setModerationPush(EnabledBody(enabled))
+
+    override suspend fun issues(withResolved: Boolean, page: Int) = service.issues(if (withResolved) "1" else null, page)
+
+    override suspend fun resolveIssue(id: Int) = service.resolveIssue(id).data
+
+    override suspend fun resolveAllIssues() = service.resolveAllIssues().message
+
     override suspend fun cases(filter: QueueFilter, page: Int) = service.cases(
         status = filter.status,
         priority = filter.priority,
         mine = if (filter.mine) "1" else null,
         search = filter.search.takeIf { it.isNotBlank() },
+        source = filter.source.takeIf { it != "all" },
         page = page
     )
 

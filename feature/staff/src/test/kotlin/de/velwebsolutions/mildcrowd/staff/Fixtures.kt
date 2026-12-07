@@ -37,6 +37,9 @@ object Fixtures {
     val breachStore get() = json("breachStore")
     val system get() = json("system")
 
+    /** `GET staff/admin/issues`: an open app crash and an open server error, one more page. */
+    val issues get() = json("issues")
+
     /** The `data` object of a `{ "data": … }` fixture as JSON text. */
     fun dataOf(fixture: String): String = MildcrowdJson.verbatim.parseToJsonElement(fixture).jsonObject.getValue("data").toString()
 

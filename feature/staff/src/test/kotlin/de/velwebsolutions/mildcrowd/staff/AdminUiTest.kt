@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import de.velwebsolutions.mildcrowd.core.network.Page
 import de.velwebsolutions.mildcrowd.design.navigation.StaffRoute
 import de.velwebsolutions.mildcrowd.staff.api.AdminDashboard
+import de.velwebsolutions.mildcrowd.staff.api.IssuePage
 import de.velwebsolutions.mildcrowd.staff.api.MollieCustomer
 import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.api.MolliePayment
@@ -30,6 +31,8 @@ import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesViewModel
+import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesScreen
+import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.MollieFormat
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemViewModel
@@ -351,5 +354,52 @@ class AdminUiTest {
         compose.onNodeWithText("Heute keine.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Noch keine Läufe aufgezeichnet.").performScrollTo().assertIsDisplayed()
         ui.shot("system-healthy")
+    }
+
+    @Test
+    fun `the statistics show the app crashes and lead to the single ones`() {
+        val viewModel = AdminDashboardViewModel(repository)
+        ui.show { AdminDashboardScreen(viewModel) }
+        compose.onNodeWithText("05.12.: 5 auf 4 Geräten", substring = true).performScrollTo().assertIsDisplayed()
+        ui.shot("dashboard-crashes")
+        compose.onNodeWithTag("admin.crashes.issues").performScrollTo().performClick()
+        assertEquals(StaffRoute.AdminIssues, ui.top)
+    }
+
+    @Test
+    fun `the issues open their source, are marked done and page on`() {
+        val viewModel = IssuesViewModel(repository)
+        ui.show { IssuesScreen(viewModel) }
+        compose.onNodeWithText("2 offen").assertIsDisplayed()
+        compose.onNodeWithText("Google Play · App-Absturz · 3×", substring = true).assertIsDisplayed()
+        ui.shot("issues")
+        compose.onNodeWithText("In der Play Console öffnen").performScrollTo().performClick()
+        assertEquals(listOf(Decoded.issues.data.first().url), ui.web)
+        compose.onNodeWithTag("issues.resolve.12").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("resolve 12"))
+        compose.onNodeWithTag("issues.resolve-all").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("resolve all"))
+        compose.onNodeWithTag("issues.more").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("issues 2 false"))
+    }
+
+    @Test
+    fun `no open issues, resolved ones and the missing webhook`() {
+        val resolved = Decoded.issues.data.first().copy(resolvedAt = Instant.parse("2026-12-07T09:00:00Z"), url = null)
+        repository.issues = Result.success(IssuePage(listOf(resolved), IssuePage.Meta(open = 0, webhookSet = false)))
+        val viewModel = IssuesViewModel(repository)
+        ui.show { IssuesScreen(viewModel) }
+        compose.onNodeWithText("Nichts offen").assertIsDisplayed()
+        compose.onNodeWithText("Der Nightwatch-Webhook ist aus", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("erledigt ", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("issues.resolve-all").assertDoesNotExist()
+        repository.issues = Result.success(IssuePage(emptyList(), IssuePage.Meta(open = 0)))
+        compose.onNodeWithContentDescription("Erledigte zeigen").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Noch keine Einträge.").performScrollTo().assertIsDisplayed()
+        ui.shot("issues-empty")
     }
 }

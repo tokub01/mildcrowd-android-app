@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -44,6 +45,7 @@ import de.velwebsolutions.mildcrowd.design.theme.MildcrowdColors
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdRadius
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
 import de.velwebsolutions.mildcrowd.staff.api.CaseSummary
+import de.velwebsolutions.mildcrowd.staff.api.Labelled
 import de.velwebsolutions.mildcrowd.staff.api.ModerationOverview
 import de.velwebsolutions.mildcrowd.staff.api.QueueFilter
 import de.velwebsolutions.mildcrowd.staff.ui.components.LoadMoreButton
@@ -57,12 +59,21 @@ import de.velwebsolutions.mildcrowd.staff.ui.components.StaffPage
 import de.velwebsolutions.mildcrowd.staff.ui.components.StaffTitle
 import de.velwebsolutions.mildcrowd.staff.ui.components.staffBox
 import de.velwebsolutions.mildcrowd.staff.ui.retry
+import kotlinx.coroutines.launch
 
 /** The moderation start page (web: livewire.moderation.overview with the embedded queue and the staff navigation). */
 @Composable
 fun ModerationOverviewScreen(viewModel: ModerationOverviewViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ModerationOverviewContent(state, viewModel.retry(viewModel::load), viewModel::apply, viewModel::loadMore, viewModel::dismissError)
+    ModerationOverviewContent(
+        state,
+        viewModel.retry(viewModel::load),
+        viewModel::apply,
+        viewModel::loadMore,
+        viewModel::dismissError,
+        viewModel::setPush,
+        viewModel::dismissMessage
+    )
 }
 
 /** The start page without its view model, for the app and for tests. */
@@ -72,15 +83,24 @@ fun ModerationOverviewContent(
     onRefresh: suspend () -> Unit,
     onFilter: (QueueFilter) -> Unit,
     onLoadMore: suspend () -> Unit,
-    onDismissError: () -> Unit = {}
+    onDismissError: () -> Unit = {},
+    onPush: suspend (Boolean) -> Unit = {},
+    onDismissMessage: () -> Unit = {}
 ) {
-    MildcrowdScreen("Moderation", error = state.error, onDismissError = onDismissError) {
+    MildcrowdScreen(
+        "Moderation",
+        message = state.message,
+        error = state.error,
+        onDismissMessage = onDismissMessage,
+        onDismissError = onDismissError
+    ) {
         StaffLoadable(state.overview, onRefresh) { overview ->
             StaffPage(onRefresh, spacing = 20) {
                 Header(overview.figures)
                 FigureGrid(overview.figures, onFilter)
                 StaffAreas(overview.navigation)
-                QueueSection(state, onFilter, onLoadMore)
+                PushPanel(overview.myModerationPush, onPush)
+                QueueSection(state, overview.sources, onFilter, onLoadMore)
                 ActivitySection(overview.activity)
             }
         }
@@ -164,24 +184,56 @@ private fun StaffAreas(navigation: ModerationOverview.Navigation) {
     }
 }
 
+/** „Pushes zur Moderation“, like the switch on the web's start page. */
+@Composable
+private fun PushPanel(enabled: Boolean, onPush: suspend (Boolean) -> Unit) {
+    val scope = rememberCoroutineScope()
+    Panel {
+        SettingToggle(
+            "Pushes zur Moderation",
+            enabled,
+            { scope.launch { onPush(it) } },
+            Modifier.testTag("moderation.push"),
+            detail = "Neue Fälle, Beschwerden, Eskalationen, dir zugewiesene Fälle und Fristen. Nur Fallnummern, keine Namen " +
+                "oder Inhalte. Dringende Fälle und Eskalationen kommen auch in deiner Ruhezeit, solange du anwesend bist."
+        )
+    }
+}
+
 /** Filters and the queue (web: livewire.moderation.queue). */
 @Composable
-private fun QueueSection(state: ModerationOverviewUiState, onFilter: (QueueFilter) -> Unit, onLoadMore: suspend () -> Unit) {
+private fun QueueSection(
+    state: ModerationOverviewUiState,
+    sources: List<Labelled>,
+    onFilter: (QueueFilter) -> Unit,
+    onLoadMore: suspend () -> Unit
+) {
     val navigator = LocalNavigator.current
     val filter = state.filter
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         StaffHeading("Warteschlange")
         Panel {
+            MildcrowdTextField(
+                "Suche",
+                filter.search,
+                { onFilter(filter.copy(search = it)) },
+                Modifier.testTag("queue.search"),
+                prompt = "Fallnummer, @name, Link oder Meldegrund",
+                keyboardOptions = MildcrowdKeyboard.NoCapitalization
+            )
             OptionPicker("Status", QueueFilter.statuses, filter.status, {
                 onFilter(filter.copy(status = it))
             }, Modifier.testTag("queue.status"))
             OptionPicker("Priorität", QueueFilter.priorities, filter.priority, { onFilter(filter.copy(priority = it)) })
-            MildcrowdTextField(
-                "Gemeldeter Link enthält",
-                filter.search,
-                { onFilter(filter.copy(search = it)) },
-                keyboardOptions = MildcrowdKeyboard.NoCapitalization
-            )
+            if (sources.isNotEmpty()) {
+                OptionPicker(
+                    "Herkunft",
+                    listOf(Labelled("all", "Alle")) + sources,
+                    filter.source,
+                    { onFilter(filter.copy(source = it)) },
+                    Modifier.testTag("queue.source")
+                )
+            }
             SettingToggle("Nur meine Fälle", filter.mine, { onFilter(filter.copy(mine = it)) })
         }
         if (state.cases.isEmpty() && !state.isLoadingQueue) {

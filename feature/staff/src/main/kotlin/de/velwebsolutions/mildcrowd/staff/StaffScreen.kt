@@ -6,6 +6,7 @@ import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminDashboardScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminIdeasScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesScreen
+import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemScreen
 import de.velwebsolutions.mildcrowd.staff.ui.moderation.CaseDetailScreen
 import de.velwebsolutions.mildcrowd.staff.ui.moderation.ComplaintReviewScreen
@@ -39,7 +40,9 @@ fun StaffScreen(route: StaffRoute) {
 
         StaffRoute.AdminBreaches -> DataBreachesScreen()
 
-        // StaffRoute.AdminSystem, the last route (an `else` instead of a check that could never fail).
-        else -> SystemScreen()
+        StaffRoute.AdminSystem -> SystemScreen()
+
+        // StaffRoute.AdminIssues, the last route (an `else` instead of a check that could never fail).
+        else -> IssuesScreen()
     }
 }

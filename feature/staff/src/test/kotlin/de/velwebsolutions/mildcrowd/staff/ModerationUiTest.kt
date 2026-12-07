@@ -16,7 +16,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -102,7 +101,8 @@ class ModerationUiTest {
         val filters = mutableListOf<QueueFilter>()
         var state by mutableStateOf(ModerationOverviewUiState(Loadable.Loaded(overview), Decoded.cases.data, hasMore = true))
         var more = 0
-        ui.show { ModerationOverviewContent(state, {}, { filters += it }, { more++ }) }
+        val pushes = mutableListOf<Boolean>()
+        ui.show { ModerationOverviewContent(state, {}, { filters += it }, { more++ }, onPush = { pushes += it }) }
         // Since 6 November 2026 no lock waits for a decision: the start page has no banner about provisional locks.
         compose.onNodeWithText("vorläufige Sperre", substring = true).assertDoesNotExist()
         compose.onNodeWithText("warten auf eine Entscheidung", substring = true).assertDoesNotExist()
@@ -117,8 +117,14 @@ class ModerationUiTest {
         compose.onAllNodesWithText("Offen")[0].performClick()
         compose.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextInput("drop")
         assertEquals("drop", filters.last().search)
-        compose.onNode(isToggleable()).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Nur meine Fälle").performScrollTo().performClick()
         assertTrue(filters.last().mine)
+        compose.onNodeWithContentDescription("Pushes zur Moderation").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("the push switch asks to switch off", listOf(false), pushes)
+        compose.onNodeWithTag("queue.source").performScrollTo().performClick()
+        compose.onNodeWithText("Chat-Meldung").performClick()
+        assertEquals("chat_report", filters.last().source)
         compose.waitForIdle()
         assertEquals("further pages come only when asked for", 0, more)
         compose.onNodeWithTag("queue.more").performScrollTo().performClick()

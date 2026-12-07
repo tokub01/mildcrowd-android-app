@@ -46,9 +46,10 @@ class StaffRepositoryCallsTest {
         )
         repository.cases(QueueFilter(status = "open", search = "  "))
         assertEquals(mapOf("status" to "open", "prioritaet" to "all", "page" to "1"), transport.lastQuery())
-        repository.cases(QueueFilter(mine = true, search = "drop"), page = 2)
+        repository.cases(QueueFilter(mine = true, search = "drop", source = "chat_report"), page = 2)
         assertEquals("1", transport.lastQuery()["meine"])
         assertEquals("drop", transport.lastQuery()["suche"])
+        assertEquals("chat_report", transport.lastQuery()["art"])
 
         assertEquals("Gespeichert.", repository.assign(2, 7).message)
         assertEquals("7", field(transport.lastObject("staff/moderation/cases/2/assign"), "assigned_to"))
@@ -145,7 +146,11 @@ class StaffRepositoryCallsTest {
             Stub("POST", "staff/admin/breaches/1/notes", json = stored),
             Stub("POST", "staff/admin/breaches/1/close", json = stored),
             Stub("GET", "staff/admin/system", json = Fixtures.system),
-            Stub("GET", "staff/admin/dashboard", json = Fixtures.dashboard)
+            Stub("GET", "staff/admin/dashboard", json = Fixtures.dashboard),
+            Stub("GET", "staff/admin/issues", json = Fixtures.issues),
+            Stub("POST", "staff/admin/issues/12/resolve", json = confirmedFirst(Fixtures.issues)),
+            Stub("POST", "staff/admin/issues/resolve-all", json = """{"message":"2 Einträge erledigt."}"""),
+            Stub("PUT", "staff/moderation/push", json = """{"message":"Pushes zur Moderation sind für dich aus.","data":{"moderation_push":false}}""")
         )
         repository.recordBreach(NewBreach(title = "Panne"))
         repository.recordBreachReport(1, "BfDI 1/26")
@@ -157,5 +162,18 @@ class StaffRepositoryCallsTest {
         assertEquals("database", repository.system().checks.first().key)
         repository.dashboard(90, "2026-09")
         assertEquals(mapOf("tage" to "90", "monat" to "2026-09"), transport.lastQuery())
+
+        val issues = repository.issues(withResolved = false)
+        assertEquals(mapOf("page" to "1"), transport.lastQuery())
+        assertEquals(2, issues.meta.open)
+        assertEquals(true, issues.hasMore)
+        assertEquals("In der Play Console öffnen", issues.data.first().linkLabel)
+        repository.issues(withResolved = true, page = 2)
+        assertEquals(mapOf("erledigt" to "1", "page" to "2"), transport.lastQuery())
+        assertEquals(12, repository.resolveIssue(12).id)
+        assertEquals("2 Einträge erledigt.", repository.resolveAllIssues())
+        val push = repository.setModerationPush(false)
+        assertEquals("false", field(transport.lastObject("staff/moderation/push"), "enabled"))
+        assertEquals(false, push.data.moderationPush)
     }
 }

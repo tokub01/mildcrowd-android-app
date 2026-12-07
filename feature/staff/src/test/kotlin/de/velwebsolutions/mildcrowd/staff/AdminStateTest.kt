@@ -6,6 +6,7 @@ import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminDashboardViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesViewModel
+import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemViewModel
 import de.velwebsolutions.mildcrowd.testing.MainDispatcherRule
 import kotlinx.coroutines.async
@@ -243,5 +244,40 @@ class AdminStateTest {
         viewModel.dismissError()
         assertNull(viewModel.state.value.error)
         assertTrue(SystemViewModel(repository).state.value.status is Loadable.Failed)
+    }
+
+    @Test
+    fun `the issues page on, show the resolved ones and are marked done one by one or all at once`() = runTest {
+        val viewModel = IssuesViewModel(repository)
+        assertEquals(2, viewModel.state.value.issues.size)
+        assertTrue(viewModel.state.value.hasMore)
+        viewModel.loadMore()
+        assertEquals(4, viewModel.state.value.issues.size)
+        assertTrue(repository.calls.contains("issues 2 false"))
+
+        viewModel.showResolved(true)
+        assertTrue(repository.calls.contains("issues 1 true"))
+        assertEquals("the list starts again", 2, viewModel.state.value.issues.size)
+
+        viewModel.resolve(12)
+        assertEquals(listOf("resolve 12", "issues 1 true"), repository.calls.takeLast(2))
+        viewModel.resolveAll()
+        assertEquals("1 Eintrag erledigt.", viewModel.state.value.message)
+        viewModel.dismissMessage()
+        assertNull(viewModel.state.value.message)
+
+        repository.issueAction = FakeStaffRepository.failure("Offline")
+        viewModel.resolve(12)
+        assertEquals("Offline", viewModel.state.value.error)
+        viewModel.dismissError()
+        viewModel.resolveAll()
+        assertEquals("Offline", viewModel.state.value.error)
+        viewModel.dismissError()
+        repository.issues = FakeStaffRepository.failure("Offline")
+        viewModel.loadMore()
+        assertEquals("Offline", viewModel.state.value.error)
+        viewModel.load()
+        assertTrue("a failed refresh keeps the list", viewModel.state.value.page.valueOrNull != null)
+        assertTrue(IssuesViewModel(repository).state.value.page is Loadable.Failed)
     }
 }

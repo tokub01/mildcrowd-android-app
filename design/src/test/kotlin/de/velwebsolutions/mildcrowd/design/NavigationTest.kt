@@ -79,6 +79,7 @@ class NavigationTest {
         "/admin/zahlungen" to StaffRoute.AdminPayments,
         "/admin/datenpannen" to StaffRoute.AdminBreaches,
         "/admin/system" to StaffRoute.AdminSystem,
+        "/admin/fehler" to StaffRoute.AdminIssues,
         "/admin/anderes" to null,
         "/sonst/etwas" to null,
         "/app/entdecken" to NetworkRoute.Discover,

@@ -44,6 +44,8 @@ data class ModerationOverviewUiState(
     val filter: QueueFilter = QueueFilter(),
     /** The filter of the shown queue (set when its first page arrives), so a filter change reloads only once. */
     val loadedFilter: QueueFilter = QueueFilter(),
+    /** The confirmation of the push switch. */
+    val message: String? = null,
     val error: String? = null
 )
 
@@ -144,8 +146,26 @@ class ModerationOverviewViewModel @Inject constructor(private val repository: St
         }
     }
 
+    /**
+     * „Pushes zur Moderation“ on or off: the switch shows the server's answer and its confirmation; a failure leaves
+     * it as it was and shows the error.
+     */
+    suspend fun setPush(enabled: Boolean) {
+        val result = attempt { repository.setModerationPush(enabled) }
+        result.onSuccess { answer ->
+            mutableState.update { state ->
+                val overview = state.overview.valueOrNull?.copy(myModerationPush = answer.data.moderationPush)
+                state.copy(overview = overview?.let { Loadable.Loaded(it) } ?: state.overview, message = answer.message)
+            }
+        }
+        result.apiError?.let { failure -> mutableState.update { it.copy(error = failure.userMessage) } }
+    }
+
     /** Hides the error once the snackbar showed it. */
     fun dismissError() = mutableState.update { it.copy(error = null) }
+
+    /** Hides the confirmation once the snackbar showed it. */
+    fun dismissMessage() = mutableState.update { it.copy(message = null) }
 }
 
 /** One case: the case, the forms of its actions, field errors and snackbars. */
