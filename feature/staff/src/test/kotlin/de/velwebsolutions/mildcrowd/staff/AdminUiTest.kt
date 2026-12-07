@@ -387,7 +387,8 @@ class AdminUiTest {
                 )
             )
         )
-        ui.show { AdminDashboardScreen(AdminDashboardViewModel(repository)) }
+        val viewModel = AdminDashboardViewModel(repository)
+        ui.show { AdminDashboardScreen(viewModel) }
         compose.onNodeWithText("zahlende Mitglieder ›").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Kosten (Listenpreis)").assertExists()
         compose.onNodeWithTag("tile.Kosten (Listenpreis)").assertDoesNotExist()
