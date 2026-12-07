@@ -1,7 +1,9 @@
 package de.velwebsolutions.mildcrowd.network
 
 import de.velwebsolutions.mildcrowd.core.model.Loadable
+import de.velwebsolutions.mildcrowd.core.model.Me
 import de.velwebsolutions.mildcrowd.design.components.AvatarTint
+import de.velwebsolutions.mildcrowd.design.navigation.NetworkRoute
 import de.velwebsolutions.mildcrowd.network.api.FeedPage
 import de.velwebsolutions.mildcrowd.network.api.ImageUpload
 import de.velwebsolutions.mildcrowd.network.api.NoContext
@@ -326,6 +328,18 @@ class ProfileViewModelsTest(private val answersAtOnce: Boolean) {
         model.remove(3)
         assertEquals("Nicht gefunden.", model.error.value?.userMessage)
         assertEquals(3, network.transport.requests.count { it.path == "network/friends" })
+    }
+
+    @Test
+    fun `the own numbers lead to the own profile only with a username`() = runTest {
+        val network = StubbedNetwork()
+        assertNull(StatisticsViewModel(network.repository).ownProfile)
+        assertNull("signed out", StatisticsViewModel(network.repository, network.session).ownProfile)
+        val me = Me(id = 5, username = "", displayName = "Mira Sol", initials = "MS", email = "mira@demo.mildcrowd.tld")
+        network.session.update(me)
+        assertNull("no username", StatisticsViewModel(network.repository, network.session).ownProfile)
+        network.session.update(me.copy(username = "mira"))
+        assertEquals(NetworkRoute.Profile("mira"), StatisticsViewModel(network.repository, network.session).ownProfile)
     }
 
     @Test
