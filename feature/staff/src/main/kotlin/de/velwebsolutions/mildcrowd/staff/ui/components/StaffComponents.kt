@@ -170,16 +170,22 @@ fun StaffAreaLinks(areas: List<StaffArea>) {
     }
 }
 
-/** A grid of statistic tiles (value and label), like `x-network.stat`. */
+/**
+ * A grid of statistic tiles (value and label), like `x-network.stat`. A tile with a page opens it like the web's link:
+ * an app screen when the app has one, otherwise the website.
+ */
 @Composable
 fun TileGrid(tiles: List<StatTile>) {
+    val navigator = LocalNavigator.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { tile ->
+                    val link = tile.url
                     Column(
                         Modifier
                             .weight(1f)
+                            .then(if (link == null) Modifier else Modifier.opening(link, navigator).testTag("tile.${tile.label}"))
                             .defaultMinSize(minHeight = 78.dp)
                             .background(MildcrowdColors.Paper, RoundedCornerShape(MildcrowdRadius.S.dp))
                             .padding(14.dp)
@@ -187,7 +193,17 @@ fun TileGrid(tiles: List<StatTile>) {
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(tile.value, style = MildcrowdType.heading(24), color = MildcrowdColors.Night, maxLines = 1)
-                        Text(tile.label, style = MildcrowdType.Caption, color = MildcrowdColors.Ink2)
+                        Text(
+                            if (link ==
+                                null
+                            ) {
+                                tile.label
+                            } else {
+                                "${tile.label} ›"
+                            },
+                            style = MildcrowdType.Caption,
+                            color = MildcrowdColors.Ink2
+                        )
                     }
                 }
                 if (row.size == 1) Box(Modifier.weight(1f))

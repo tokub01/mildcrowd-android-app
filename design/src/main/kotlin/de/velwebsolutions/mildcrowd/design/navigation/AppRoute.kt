@@ -232,6 +232,9 @@ sealed interface StaffRoute : AppRoute {
     /** Moderation overview (/moderation). */
     @Serializable data object Moderation : StaffRoute
 
+    /** Moderation overview with the queue filtered by a case status (/moderation?status=…), from a statistics tile. */
+    @Serializable data class ModerationQueue(val status: String) : StaffRoute
+
     /** One moderation case (/moderation/cases/{case}). */
     @Serializable data class ModerationCase(val id: Int) : StaffRoute
 

@@ -55,9 +55,21 @@ data class ModerationOverviewUiState(
  * before the queue was replaced is dropped. A request that was cancelled (another filter, the page left) ends its
  * loading state and leaves the queue and its filter as they were.
  */
-@HiltViewModel
-class ModerationOverviewViewModel @Inject constructor(private val repository: StaffRepository) : ViewModel() {
-    private val mutableState = MutableStateFlow(ModerationOverviewUiState())
+@HiltViewModel(assistedFactory = ModerationOverviewViewModel.Factory::class)
+class ModerationOverviewViewModel @AssistedInject constructor(
+    private val repository: StaffRepository,
+    /** The queue's status to start with (a statistics tile opens the queue filtered), or null for the default. */
+    @Assisted status: String? = null
+) : ViewModel() {
+    /** Creates the view model for a start filter (Hilt assisted injection). */
+    @AssistedFactory
+    interface Factory {
+        fun create(status: String?): ModerationOverviewViewModel
+    }
+
+    private val mutableState = MutableStateFlow(
+        (status?.let { QueueFilter(status = it) } ?: QueueFilter()).let { ModerationOverviewUiState(filter = it, loadedFilter = it) }
+    )
     val state: StateFlow<ModerationOverviewUiState> = mutableState.asStateFlow()
     private var page = 1
     private var pendingReload: Job? = null

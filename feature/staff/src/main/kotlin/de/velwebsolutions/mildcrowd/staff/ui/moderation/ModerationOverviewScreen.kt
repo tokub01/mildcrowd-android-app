@@ -63,7 +63,13 @@ import kotlinx.coroutines.launch
 
 /** The moderation start page (web: livewire.moderation.overview with the embedded queue and the staff navigation). */
 @Composable
-fun ModerationOverviewScreen(viewModel: ModerationOverviewViewModel = hiltViewModel()) {
+fun ModerationOverviewScreen(
+    status: String? = null,
+    viewModel: ModerationOverviewViewModel = hiltViewModel<ModerationOverviewViewModel, ModerationOverviewViewModel.Factory>(
+        key = "moderation-${status.orEmpty()}",
+        creationCallback = { it.create(status) }
+    )
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ModerationOverviewContent(
         state,

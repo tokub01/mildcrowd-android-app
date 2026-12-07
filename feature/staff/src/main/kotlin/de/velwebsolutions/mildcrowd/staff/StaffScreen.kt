@@ -24,6 +24,8 @@ fun StaffScreen(route: StaffRoute) {
     when (route) {
         StaffRoute.Moderation -> ModerationOverviewScreen()
 
+        is StaffRoute.ModerationQueue -> ModerationOverviewScreen(route.status)
+
         is StaffRoute.ModerationCase -> CaseDetailScreen(route.id)
 
         is StaffRoute.ComplaintReview -> ComplaintReviewScreen(route.id)

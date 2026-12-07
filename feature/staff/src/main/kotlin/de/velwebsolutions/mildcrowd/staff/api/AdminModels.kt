@@ -7,7 +7,12 @@ import kotlinx.serialization.Serializable
 
 /** One figure of the admin statistics, already formatted like the web tile ("5 €", "–", "12"). */
 @Serializable
-data class StatTile(val value: String, val label: String)
+data class StatTile(
+    val value: String,
+    val label: String,
+    /** The page behind the figure, like the web's link (`StatLinks`); none for a figure without a page. */
+    val url: String? = null
+)
 
 /** `GET staff/admin/dashboard` – admin statistics. Sums only, never people or content. */
 @Serializable

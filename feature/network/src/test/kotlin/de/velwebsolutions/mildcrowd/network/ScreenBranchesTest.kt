@@ -713,6 +713,15 @@ class ScreenBranchesTest {
         waitFor { compose.onAllNodes(hasContentDescription("Deine Follower", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         text("Frage an die Runde", substring = true).performClick()
         assertEquals(NetworkRoute.Post(9), navigator.stack(MainTab.Source).last())
+        // Signed out there is no own profile, so no tile links; signed in the Post figures lead to it, followers never.
+        compose.onNodeWithTag("stat.Posts").assertDoesNotExist()
+        network.session.update(Me(id = 5, username = "mira", displayName = "Mira Sol", initials = "MS", email = "mira@demo.mildcrowd.tld"))
+        val signedIn = models.keep(StatisticsViewModel(network.repository, network.session))
+        switchTo { StatisticsScreen(signedIn) }
+        waitFor { compose.onAllNodes(hasTestTag("stat.Posts")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("stat.Deine Follower").assertDoesNotExist()
+        compose.onNodeWithTag("stat.Mal geteilt").performClick()
+        assertEquals(NetworkRoute.Profile("mira"), navigator.stack(MainTab.Source).last())
         val quiet = StubbedNetwork(stub("GET", "network/statistics", """{"data":{"totals":{},"weekly":[],"top_posts":[]}}"""))
         val noPosts = models.keep(StatisticsViewModel(quiet.repository))
         switchTo { StatisticsScreen(noPosts) }
