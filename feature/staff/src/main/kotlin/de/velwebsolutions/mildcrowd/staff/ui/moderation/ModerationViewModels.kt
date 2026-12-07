@@ -437,7 +437,9 @@ data class RolesUiState(
     val errors: Map<Int, String> = emptyMap(),
     val hasMore: Boolean = false,
     /** New password typed per account (operator account only). */
-    val passwords: Map<Int, String> = emptyMap()
+    val passwords: Map<Int, String> = emptyMap(),
+    /** Note per account on how the owner was checked before switching off 2FA (operator account only). */
+    val twoFactorChecks: Map<Int, String> = emptyMap()
 )
 
 /**
@@ -521,6 +523,16 @@ class RolesViewModel @Inject constructor(private val repository: StaffRepository
         val result = attempt { repository.setPassword(user.id, mutableState.value.passwords[user.id].orEmpty()) }
         answer(user, "password", result)
         if (result.isSuccess) mutableState.update { it.copy(passwords = it.passwords - user.id) }
+    }
+
+    /** Types the note of [userId] on how the owner was checked (sent with [disableTwoFactor]). */
+    fun typeTwoFactorCheck(userId: Int, check: String) = mutableState.update { it.copy(twoFactorChecks = it.twoFactorChecks + (userId to check)) }
+
+    /** Operator account only: switches off the second factor of [user]; the note is cleared once the server took it. */
+    suspend fun disableTwoFactor(user: RoleUser) {
+        val result = attempt { repository.disableTwoFactor(user.id, mutableState.value.twoFactorChecks[user.id].orEmpty()) }
+        answer(user, "check", result)
+        if (result.isSuccess) mutableState.update { it.copy(twoFactorChecks = it.twoFactorChecks - user.id) }
     }
 
     /** The server's answer for one row: the updated person and a confirmation, or the refusal at the row. */

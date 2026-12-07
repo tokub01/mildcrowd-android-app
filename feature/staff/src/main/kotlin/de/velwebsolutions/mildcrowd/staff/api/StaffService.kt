@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -40,6 +41,10 @@ data class RefundBody(val amount: String, val reason: String)
 /** `{"password": …}`. */
 @Serializable
 data class PasswordBody(val password: String)
+
+/** `{"check": …}`: how the operator checked who asks before switching off 2FA. */
+@Serializable
+data class TwoFactorCheckBody(val check: String)
 
 /** `{"note": …}`. */
 @Serializable
@@ -116,6 +121,9 @@ interface StaffService {
 
     @PUT("staff/moderation/roles/{id}/password")
     suspend fun setPassword(@Path("id") userId: Int, @Body body: PasswordBody): Confirmed<RoleUser>
+
+    @HTTP(method = "DELETE", path = "staff/moderation/roles/{id}/two-factor", hasBody = true)
+    suspend fun disableTwoFactor(@Path("id") userId: Int, @Body body: TwoFactorCheckBody): Confirmed<RoleUser>
 
     @GET("staff/moderation/suspensions")
     suspend fun suspensions(): DataEnvelope<SuspensionList>
