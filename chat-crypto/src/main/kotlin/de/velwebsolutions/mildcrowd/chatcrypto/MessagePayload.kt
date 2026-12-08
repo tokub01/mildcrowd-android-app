@@ -136,7 +136,15 @@ object MessagePayload {
     private val REPLY_FIELDS = listOf("to", "sender", "kind", "excerpt", "expires_at")
     private val SIGNATURE = Regex("^[A-Za-z0-9_-]{86}$")
     private val EXPIRY = Regex("^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$")
-    private val WHITESPACE = Regex("(?U)[\\s\\uFEFF]+")
+
+    /**
+     * The white space of JavaScript's `\s` (the web's excerpts and spam checks), spelled out: Android's ICU regex
+     * refuses the `(?U)` flag the JVM needs for Unicode spaces (the chat crashed on opening), the class reads the same on
+     * both.
+     */
+    const val WHITE_SPACE = "[\\t\\n\\u000B\\f\\r\\u0020\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]"
+
+    private val WHITESPACE = Regex("$WHITE_SPACE+")
     private val KEY = Regex("^[A-Za-z0-9_-]{43}$")
     private val NONCE = Regex("^[A-Za-z0-9_-]{32}$")
 
