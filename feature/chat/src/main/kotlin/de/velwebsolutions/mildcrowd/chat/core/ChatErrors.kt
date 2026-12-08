@@ -1,6 +1,7 @@
 package de.velwebsolutions.mildcrowd.chat.core
 
 import de.velwebsolutions.mildcrowd.chatcrypto.ChatCryptoException
+import de.velwebsolutions.mildcrowd.core.diagnostics.ClientErrors
 import de.velwebsolutions.mildcrowd.core.network.ApiError
 
 /** Errors of the key handling above the crypto core (client/keyring.js). */
@@ -76,7 +77,11 @@ fun describeChatError(error: Throwable): String = when (error) {
 
     is ApiError.Transport -> error.userMessage
 
-    else -> "Da ist etwas schiefgegangen. Versuch es gleich noch einmal."
+    // Anything else is a fault of the app: the test builds report it (ClientErrors).
+    else -> {
+        ClientErrors.caught(error)
+        "Da ist etwas schiefgegangen. Versuch es gleich noch einmal."
+    }
 }
 
 /** The start of the server's 429 text while the member's message request is not answered yet (SendMessage.php). */
