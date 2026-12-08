@@ -565,28 +565,31 @@ class BackupRowActions(val onOpen: () -> Unit, val onSnooze: suspend () -> Unit)
  */
 @Composable
 private fun BackupRow(actions: BackupRowActions) {
+    // A card with the inner spacing of the other cards (16 around, 12 between the parts): the former strip with 4 dp at
+    // the start and a small button squeezed in at the end read like a cramped, broken banner.
     val scope = rememberCoroutineScope()
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
-            .background(MildcrowdColors.Dune, RoundedCornerShape(MildcrowdRadius.S.dp))
-            .padding(start = 4.dp, end = 8.dp)
+            .background(MildcrowdColors.Dune, RoundedCornerShape(MildcrowdRadius.M.dp))
+            .padding(16.dp)
             .testTag("chat.backupRow"),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            Modifier
-                .weight(1f)
-                .heightIn(min = CHAT_TARGET)
-                .pressable(actions.onOpen)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(Icons.Outlined.Shield, contentDescription = null, tint = MildcrowdColors.Night, modifier = Modifier.size(20.dp))
-            Text("Sichere deine Chats, falls du dein Gerät verlierst", style = MildcrowdType.SmallBold, color = MildcrowdColors.Night)
+            Text("Sichere deine Chats, falls du dein Gerät verlierst", style = MildcrowdType.BodyBold, color = MildcrowdColors.Night)
         }
-        SmallAction("Später", { scope.launch { actions.onSnooze() } }, Modifier.testTag("chat.backupRow.later"))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MildcrowdButton("Jetzt sichern", actions.onOpen, Modifier.testTag("chat.backupRow.open"), fullWidth = false)
+            MildcrowdButton(
+                "Später",
+                { scope.launch { actions.onSnooze() } },
+                Modifier.testTag("chat.backupRow.later"),
+                kind = MildcrowdButtonKind.Secondary,
+                fullWidth = false
+            )
+        }
     }
 }
 
