@@ -7,6 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import de.velwebsolutions.mildcrowd.core.model.Loadable
@@ -56,6 +60,8 @@ import de.velwebsolutions.mildcrowd.network.ui.components.feedSection
 import de.velwebsolutions.mildcrowd.network.ui.compose.ComposeUiState
 import de.velwebsolutions.mildcrowd.network.ui.compose.ComposerCallbacks
 import de.velwebsolutions.mildcrowd.network.ui.compose.PickedImage
+import de.velwebsolutions.mildcrowd.network.ui.crowds.CrowdList
+import de.velwebsolutions.mildcrowd.network.ui.crowds.allTitle
 import de.velwebsolutions.mildcrowd.network.ui.crowds.crowdContent
 import de.velwebsolutions.mildcrowd.network.ui.crowds.crowdsContent
 import de.velwebsolutions.mildcrowd.network.ui.feeds.SwipeContent
@@ -358,12 +364,51 @@ class NetworkScreensTest {
     @Test
     fun `the crowds overview with its sections`() {
         val directory = data(CrowdDirectory.serializer(), Fixtures.crowds)
-        show { NetworkPage { crowdsContent(directory.copy(canCreate = true, mine = emptyList())) } }
+        val all = CrowdList(directory.others, nextCursor = "c2", loaded = true)
+        var query = ""
+        var more = 0
+        show {
+            NetworkPage {
+                crowdsContent(directory.copy(canCreate = true, mine = emptyList(), total = 9), all, "", { query = it }) { more++ }
+            }
+        }
         compose.onNodeWithText("Räume für das, was dich interessiert").assertIsDisplayed()
-        compose.onNodeWithText("Du folgst noch keiner Crowd.").assertIsDisplayed()
+        compose.onNodeWithText("Du folgst noch keiner Crowd. Such dir unten eine aus.").assertIsDisplayed()
         capture("crowds")
+        compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("crowds.search"))
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("crowds.search"))).performTextInput("Lei")
+        assertEquals("Lei", query)
+        scrollTo("Beliebt")
+        compose.onNodeWithText("Beliebt").assertIsDisplayed()
+        scrollTo("Alle Crowds (9)")
+        compose.onNodeWithText("Alle Crowds (9)").assertIsDisplayed()
+        compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("crowds.more"))
+        compose.onNodeWithTag("crowds.more").performClick()
+        assertEquals(1, more)
+        compose.onNodeWithTag("network.page").performScrollToNode(hasText("Räume für das, was dich interessiert"))
         compose.onNodeWithTag("crowds.create").performClick()
         assertEquals(NetworkRoute.CreateCrowd, navigator.stack(MainTab.Source).last())
+    }
+
+    @Test
+    fun `the crowds overview while searching shows only the hits`() {
+        val directory = data(CrowdDirectory.serializer(), Fixtures.crowds)
+        show { NetworkPage { crowdsContent(directory, CrowdList(query = "Lei", loaded = true), "Lei") } }
+        scrollTo("Keine Crowd passt zu deiner Suche.")
+        compose.onNodeWithText("Keine Crowd passt zu deiner Suche. Vielleicht gründest du sie?").assertIsDisplayed()
+        compose.onNodeWithText("Treffer").assertIsDisplayed()
+        compose.onNodeWithText("Beliebt").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the crowds overview without other crowds`() {
+        val directory = data(CrowdDirectory.serializer(), Fixtures.crowds)
+        show { NetworkPage { crowdsContent(directory.copy(others = emptyList()), CrowdList(loaded = true)) } }
+        scrollTo("Noch keine weiteren Crowds.")
+        compose.onNodeWithText("Noch keine weiteren Crowds.").assertIsDisplayed()
+        compose.onNodeWithText("Alle Crowds").assertIsDisplayed()
+        compose.onNodeWithText("Beliebt").assertDoesNotExist()
+        assertEquals("Alle Crowds (3)", allTitle(3))
     }
 
     private val crowd =
@@ -436,7 +481,18 @@ class NetworkScreensTest {
         compose.onNodeWithTag("profile.edit").performClick()
         assertEquals(NetworkRoute.EditProfile, navigator.stack(MainTab.Source).last())
         capture("profile-own")
+        compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("profile.composeEntry"))
+        compose.onNodeWithTag("profile.composeEntry").performClick()
+        assertEquals(NetworkRoute.Compose(), navigator.sheet)
+        navigator.dismissSheet()
         scrollTo("Dein Profil sehen alle.")
+    }
+
+    @Test
+    fun `a foreign profile offers no composer`() {
+        show { NetworkPage { profileContent(profile, PostListState(state = Loadable.Loaded(Unit)), handlers, ProfileCallbacks({}, {})) } }
+        scrollTo("Noch keine Posts.")
+        compose.onNodeWithTag("profile.composeEntry").assertDoesNotExist()
     }
 
     @Test

@@ -22,6 +22,7 @@ import de.velwebsolutions.mildcrowd.network.api.CrowdMeetups
 import de.velwebsolutions.mildcrowd.network.api.CrowdMembers
 import de.velwebsolutions.mildcrowd.network.api.CrowdOptions
 import de.velwebsolutions.mildcrowd.network.api.CrowdStatistics
+import de.velwebsolutions.mildcrowd.network.api.CrowdSummary
 import de.velwebsolutions.mildcrowd.network.api.FeedPage
 import de.velwebsolutions.mildcrowd.network.api.ImageUpload
 import de.velwebsolutions.mildcrowd.network.api.Meetup
@@ -40,23 +41,78 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** "Crowds" (/app/crowds): the member's crowds and all others. */
+/**
+ * "Crowds" (/app/crowds): the member's crowds, the highlights and every other crowd A–Z, page by page and searchable
+ * ([CrowdDirectory]). The list loads after the overview; [search] starts it again for the current [query], [loadMore]
+ * adds the next page. A failed page keeps what is shown and goes to [error].
+ *
+ * Tests: CrowdViewModelsTest ("the overview …", "the crowd list …").
+ */
 @HiltViewModel
 class CrowdsViewModel @Inject constructor(private val repository: NetworkRepository) : NetworkViewModel() {
     private val mutableDirectory = MutableStateFlow<Loadable<CrowdDirectory>>(Loadable.Idle)
     val directory: StateFlow<Loadable<CrowdDirectory>> = mutableDirectory.asStateFlow()
+    private val mutableQuery = MutableStateFlow("")
+    val query: StateFlow<String> = mutableQuery.asStateFlow()
+    private val mutableList = MutableStateFlow(CrowdList())
+    val list: StateFlow<CrowdList> = mutableList.asStateFlow()
+
+    /**
+     * Counts the searches, so a page asked for before a newer search is dropped. The list itself cannot tell: a state
+     * flow keeps its old instance when the new list is equal.
+     */
+    private var searches = 0
 
     init {
         observe(NetworkSignals.crowds) { load() }
     }
 
     suspend fun load() {
-        mutableDirectory.load { repository.crowds() }
+        mutableDirectory.load { repository.crowds() } ?: return
+        search()
     }
 
     suspend fun loadIfNeeded() {
         if (directory.value.valueOrNull == null) load()
     }
+
+    fun setQuery(value: String) {
+        mutableQuery.value = value
+    }
+
+    /** The first page for the current query; an answer for a query that changed meanwhile is dropped. */
+    suspend fun search() {
+        val asked = query.value.trim()
+        searches++
+        val result = attempt { repository.crowdList(asked, null) }
+        if (asked != query.value.trim()) return
+        result.onSuccess { page -> mutableList.value = CrowdList(page.data, page.nextCursor, asked, loaded = true) }
+        result.apiError?.let { mutableError.value = it }
+    }
+
+    /** The next page of the shown list ("Weitere laden"). */
+    suspend fun loadMore() {
+        val shown = list.value
+        val cursor = shown.nextCursor ?: return
+        val search = searches
+        val result = attempt { repository.crowdList(shown.query, cursor) }
+        if (search != searches) return
+        // A crowd renamed between two pages can come again; the lazy list throws on a repeated key.
+        result.onSuccess { page ->
+            mutableList.value = shown.copy(crowds = (shown.crowds + page.data).distinctBy { it.id }, nextCursor = page.nextCursor)
+        }
+        result.apiError?.let { mutableError.value = it }
+    }
+}
+
+/** The shown part of the A–Z list: the crowds so far, the cursor of the next page and the query they answer. */
+data class CrowdList(
+    val crowds: List<CrowdSummary> = emptyList(),
+    val nextCursor: String? = null,
+    val query: String = "",
+    val loaded: Boolean = false
+) {
+    val isSearch: Boolean get() = query.isNotEmpty()
 }
 
 /**

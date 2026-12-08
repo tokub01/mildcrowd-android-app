@@ -1,6 +1,8 @@
 package de.velwebsolutions.mildcrowd.network
 
 import de.velwebsolutions.mildcrowd.core.model.Loadable
+import de.velwebsolutions.mildcrowd.core.network.Page
+import de.velwebsolutions.mildcrowd.network.api.CrowdSummary
 import de.velwebsolutions.mildcrowd.network.api.FeedPage
 import de.velwebsolutions.mildcrowd.network.api.ImageUpload
 import de.velwebsolutions.mildcrowd.network.api.NoContext
@@ -79,17 +81,104 @@ class CrowdViewModelsTest(private val answersAtOnce: Boolean) {
 
     private val banner = ImageUpload(byteArrayOf(1, 2, 3), "banner.jpg", "image/jpeg")
 
+    private fun crowdRow(id: Int, slug: String) =
+        """{"id": $id, "slug": "$slug", "name": "$slug", "description": "", "color": "sun", "visibility": "public", "banner_url": null}"""
+
+    private fun crowdPage(vararg crowds: String, next: String? = null) =
+        """{"data": [${crowds.joinToString(",")}], "meta": {"next_cursor": ${next?.let { "\"$it\"" } ?: "null"}, "per_page": 20}}"""
+
     @Test
-    fun `the overview loads once and again when a crowd changed`() = runTest {
-        val network = StubbedNetwork(stub("GET", "network/crowds", Fixtures.crowds))
+    fun `the overview loads once with the first page of the list and again when a crowd changed`() = runTest {
+        val network = StubbedNetwork(
+            stub("GET", "network/crowds", Fixtures.crowds),
+            stub("GET", "network/crowd-list", crowdPage(crowdRow(5, "aquarium")))
+        )
         val model = models.keep(CrowdsViewModel(network.repository))
         model.loadIfNeeded()
         model.loadIfNeeded()
-        assertEquals(1, network.transport.requests.size)
-        assertNotNull(model.directory.value.valueOrNull)
+        assertEquals(listOf("network/crowds", "network/crowd-list"), network.transport.requests.map { it.path })
+        val directory = checkNotNull(model.directory.value.valueOrNull)
+        assertEquals("an older server: its others are the highlights", directory.others, directory.highlights)
+        assertEquals(directory.mine, directory.copy(popular = directory.mine).highlights)
+        assertEquals(listOf("aquarium"), model.list.value.crowds.map { it.slug })
+        assertTrue(model.list.value.loaded)
 
         NetworkSignals.didChangeCrowds()
-        eventually { network.transport.requests.size == 2 }
+        eventually { network.transport.requests.size == 4 }
+    }
+
+    @Test
+    fun `the crowd list pages, searches and keeps what is shown when a page fails`() = runTest {
+        val network = StubbedNetwork(stub("GET", "network/crowd-list", crowdPage(crowdRow(5, "aquarium"), next = "c2")))
+        val model = models.keep(CrowdsViewModel(network.repository))
+        model.search()
+        assertEquals("c2", model.list.value.nextCursor)
+        assertFalse(model.list.value.isSearch)
+        assertNull(network.transport.requests.last().request.url.queryParameter("q"))
+
+        network.add("GET", "network/crowd-list", json = crowdPage(crowdRow(6, "zeltplatz")))
+        model.loadMore()
+        assertEquals(listOf("aquarium", "zeltplatz"), model.list.value.crowds.map { it.slug })
+        assertEquals("c2", network.transport.requests.last().request.url.queryParameter("cursor"))
+        assertNull(model.list.value.nextCursor)
+        model.loadMore()
+        assertEquals(2, network.transport.requests.size)
+
+        model.setQuery("  Leipzig ")
+        network.add("GET", "network/crowd-list", json = crowdPage(next = "s2"))
+        model.search()
+        assertEquals("Leipzig", network.transport.requests.last().request.url.queryParameter("q"))
+        assertTrue(model.list.value.isSearch)
+        assertTrue(model.list.value.crowds.isEmpty())
+
+        network.add("GET", "network/crowd-list", status = 500, json = """{"message":"Kaputt."}""")
+        model.loadMore()
+        assertEquals("Kaputt.", model.error.value?.userMessage)
+        assertEquals("s2", model.list.value.nextCursor)
+        model.dismissError()
+        model.search()
+        assertEquals("Kaputt.", model.error.value?.userMessage)
+        assertTrue(model.list.value.isSearch)
+    }
+
+    @Test
+    fun `an answer for an older query or list is dropped`() = runTest {
+        val network = StubbedNetwork(stub("GET", "network/crowd-list", crowdPage(crowdRow(5, "aquarium"), next = "c2")))
+        var holding = true
+        var asked = CompletableDeferred<Unit>()
+        var gate = CompletableDeferred<Unit>()
+        val slow = object : NetworkRepository by network.repository {
+            override suspend fun crowdList(query: String, cursor: String?): Page<CrowdSummary> {
+                if (holding) {
+                    asked.complete(Unit)
+                    gate.await()
+                }
+                return network.repository.crowdList(query, cursor)
+            }
+        }
+        val model = models.keep(CrowdsViewModel(slow))
+        val search = launch { model.search() }
+        asked.await()
+        model.setQuery("Lei")
+        gate.complete(Unit)
+        search.join()
+        assertFalse(model.list.value.loaded)
+
+        holding = false
+        model.setQuery("")
+        model.search()
+        assertEquals("c2", model.list.value.nextCursor)
+
+        holding = true
+        asked = CompletableDeferred()
+        gate = CompletableDeferred()
+        val more = launch { model.loadMore() }
+        asked.await()
+        holding = false
+        model.search()
+        gate.complete(Unit)
+        more.join()
+        assertEquals(listOf("aquarium"), model.list.value.crowds.map { it.slug })
     }
 
     @Test
@@ -98,8 +187,10 @@ class CrowdViewModelsTest(private val answersAtOnce: Boolean) {
         val model = models.keep(CrowdsViewModel(network.repository))
         model.load()
         assertTrue(model.directory.value is Loadable.Failed)
+        assertTrue(network.transport.requests.none { it.path == "network/crowd-list" })
 
         network.add("GET", "network/crowds", json = Fixtures.crowds)
+        network.add("GET", "network/crowd-list", json = crowdPage())
         model.load()
         network.add("GET", "network/crowds", status = 500, json = """{"message":"Kaputt."}""")
         model.load()

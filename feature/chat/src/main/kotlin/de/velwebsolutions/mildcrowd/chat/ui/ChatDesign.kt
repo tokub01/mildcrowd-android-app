@@ -158,9 +158,16 @@ internal fun timelineRows(
     val times = bubbles.map { ChatLayout.sentAt(it, lifetimeDays) }
     val placements = ChatLayout.layout(senders, times)
     val unread = ChatLayout.firstUnread(senders, times, readAt, myId)
+    val dayKeys = mutableSetOf<String>()
     return buildList {
         bubbles.forEachIndexed { index, item ->
-            dayRow(times[index], placements[index].day, now)?.let(::add)
+            // The same day can begin twice: after a message without a time, or when the sent times are out of order
+            // (they come from the expiry and the chat's current lifetime, which may have changed since). The message
+            // list throws on a repeated key – the crash when such a chat opened – so a repeated day pill takes its
+            // message's id.
+            dayRow(times[index], placements[index].day, now)?.let { day ->
+                add(if (dayKeys.add(day.key)) day else day.copy(key = "${day.key}-${item.id}"))
+            }
             if (index == unread) add(TimelineRow.Unread())
             add(TimelineRow.Message(item, placements[index].run, times[index]))
         }
