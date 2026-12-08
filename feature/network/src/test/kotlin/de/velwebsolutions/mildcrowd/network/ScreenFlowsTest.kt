@@ -261,6 +261,7 @@ class ScreenFlowsTest {
     fun `the crowds overview and a crowd with its floating button`() {
         val network = StubbedNetwork(
             stub("GET", "network/crowds", Fixtures.crowds),
+            stub("GET", "network/crowd-list", pageJson()),
             stub(
                 "GET",
                 "network/crowds/stadtgarten",

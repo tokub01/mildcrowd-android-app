@@ -266,6 +266,9 @@ interface NetworkRepository {
     // Crowds
     suspend fun crowds(): CrowdDirectory
 
+    /** One page of the other crowds, filtered by [query] when it is not blank. */
+    suspend fun crowdList(query: String, cursor: String?): Page<CrowdSummary>
+
     suspend fun crowd(slug: String): CrowdDetail
 
     suspend fun crowdPosts(slug: String, cursor: String?): FeedPage<NoContext>
@@ -485,6 +488,8 @@ class DefaultNetworkRepository @Inject constructor(client: ApiClient) : NetworkR
     override suspend fun removeFriend(userId: Int) = service.removeFriend(userId).message
 
     override suspend fun crowds() = service.crowds().data
+
+    override suspend fun crowdList(query: String, cursor: String?) = service.crowdList(query.ifBlank { null }, cursor)
 
     override suspend fun crowd(slug: String) = service.crowd(escape(slug)).data
 
