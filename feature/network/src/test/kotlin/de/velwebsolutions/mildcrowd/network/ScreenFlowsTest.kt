@@ -7,7 +7,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.github.takahirom.roborazzi.captureRoboImage
 import de.velwebsolutions.mildcrowd.design.components.LocalScreenChrome
@@ -261,6 +264,7 @@ class ScreenFlowsTest {
     fun `the crowds overview and a crowd with its floating button`() {
         val network = StubbedNetwork(
             stub("GET", "network/crowds", Fixtures.crowds),
+            stub("GET", "network/crowd-list", pageJson()),
             stub(
                 "GET",
                 "network/crowds/stadtgarten",
@@ -285,6 +289,29 @@ class ScreenFlowsTest {
         text("Gefolgt ✓").performClick()
         text("Der Crowd „Stadtgarten“ nicht mehr folgen?").assertIsDisplayed()
         compose.onNodeWithTag("dialog.cancel").performClick()
+    }
+
+    @Test
+    fun `the crowds overview loads more and searches as you type`() {
+        val aquarium =
+            """{"id": 9, "slug": "aquarium", "name": "Aquarium", "color": "sun"}"""
+        val network = StubbedNetwork(
+            stub("GET", "network/crowds", Fixtures.crowds),
+            stub("GET", "network/crowd-list", """{"data": [$aquarium], "meta": {"next_cursor": "c2", "per_page": 20}}""")
+        )
+        val model = models.keep(CrowdsViewModel(network.repository))
+        show { CrowdsScreen(model) }
+        text("Crowd suchen")
+        compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("crowds.more"))
+        // The next page repeats Aquarium (renamed in between): it is shown once.
+        network.add("GET", "network/crowd-list", json = """{"data": [$aquarium], "meta": {"next_cursor": null, "per_page": 20}}""")
+        compose.onNodeWithTag("crowds.more").performClick()
+        compose.settle { model.list.value.nextCursor == null }
+        assertEquals(listOf("aquarium"), model.list.value.crowds.map { it.slug })
+        assertTrue(network.transport.requests.any { it.request.url.queryParameter("cursor") == "c2" })
+        compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("crowds.search"))
+        compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("crowds.search"))).performTextInput("Lei")
+        compose.settle { model.list.value.query == "Lei" }
     }
 
     @Test

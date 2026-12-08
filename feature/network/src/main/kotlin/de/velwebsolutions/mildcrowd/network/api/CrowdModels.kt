@@ -16,14 +16,24 @@ data class CrowdOptions(
     val regions: List<Choice> = emptyList()
 )
 
-/** "Crowds": own crowds and all others. */
+/**
+ * "Crowds": the own crowds and a few highlights of the others – the six largest ([popular]) and the six newest – with
+ * how many crowds there are ([total]). Every other crowd comes page by page from `GET network/crowd-list`, so the
+ * overview stays small with thousands of crowds. [others] is what a server before the paged list sent: all others.
+ */
 @Serializable
 data class CrowdDirectory(
     val mine: List<CrowdSummary> = emptyList(),
     val others: List<CrowdSummary> = emptyList(),
+    val popular: List<CrowdSummary>? = null,
+    val newest: List<CrowdSummary> = emptyList(),
+    val total: Int? = null,
     val canCreate: Boolean = false,
     val options: CrowdOptions = CrowdOptions()
-)
+) {
+    /** The "Beliebt" cards: the server's highlights, or the others of an older server. */
+    val highlights: List<CrowdSummary> get() = popular ?: others
+}
 
 /** A crowd page without its Posts. */
 @Serializable

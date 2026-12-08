@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -37,7 +38,9 @@ import de.velwebsolutions.mildcrowd.design.components.Eyebrow
 import de.velwebsolutions.mildcrowd.design.components.LoadableView
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdButton
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdButtonKind
+import de.velwebsolutions.mildcrowd.design.components.MildcrowdKeyboard
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdScreen
+import de.velwebsolutions.mildcrowd.design.components.MildcrowdTextField
 import de.velwebsolutions.mildcrowd.design.components.pressable
 import de.velwebsolutions.mildcrowd.design.navigation.LocalNavigator
 import de.velwebsolutions.mildcrowd.design.navigation.NetworkRoute
@@ -47,6 +50,7 @@ import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
 import de.velwebsolutions.mildcrowd.network.api.CrowdDirectory
 import de.velwebsolutions.mildcrowd.network.api.CrowdSummary
 import de.velwebsolutions.mildcrowd.network.ui.components.ButtonFlow
+import de.velwebsolutions.mildcrowd.network.ui.components.CrowdRow
 import de.velwebsolutions.mildcrowd.network.ui.components.NetworkPage
 import de.velwebsolutions.mildcrowd.network.ui.components.OnNightButton
 import de.velwebsolutions.mildcrowd.network.ui.components.OnNightKind
@@ -54,22 +58,50 @@ import de.velwebsolutions.mildcrowd.network.ui.components.SectionTitle
 import de.velwebsolutions.mildcrowd.network.ui.components.block
 import de.velwebsolutions.mildcrowd.network.ui.components.membersLabel
 import de.velwebsolutions.mildcrowd.network.ui.retry
+import kotlinx.coroutines.delay
 
-/** "Crowds" (/app/crowds): the member's crowds and all others as cards; "Crowd eröffnen" for members who may write. */
+/**
+ * "Crowds" (/app/crowds), the same sections as the web and iOS: the own crowds as rows, a search, the largest and the
+ * newest crowds as cards and every other crowd A–Z in pages of 20 ("Weitere laden"); "Crowd eröffnen" for members who
+ * may write. A new search starts 300 ms after the last keystroke.
+ *
+ * Try it: open the Crowds tab, type part of a name or a city into "Crowd suchen".
+ * Tests: NetworkScreensTest ("the crowds overview …"), ScreenFlowsTest.
+ */
 @Composable
 fun CrowdsScreen(viewModel: CrowdsViewModel = hiltViewModel<CrowdsViewModel>()) {
     val directory by viewModel.directory.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val crowdList by viewModel.list.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadIfNeeded() }
+    LaunchedEffect(query) {
+        if (!viewModel.list.value.loaded) return@LaunchedEffect
+        delay(SEARCH_DELAY_MS)
+        viewModel.search()
+    }
     MildcrowdScreen(title = "Crowds", error = error?.userMessage, onDismissError = viewModel::dismissError) {
         LoadableView(directory, onRetry = viewModel.retry(viewModel::load)) { list ->
-            NetworkPage(onRefresh = viewModel::load) { crowdsContent(list) }
+            NetworkPage(onRefresh = viewModel::load) {
+                crowdsContent(list, crowdList, query, viewModel::setQuery) { viewModel.launch { viewModel.loadMore() } }
+            }
         }
     }
 }
 
-/** The overview's page. */
-fun LazyListScope.crowdsContent(list: CrowdDirectory) {
+private const val SEARCH_DELAY_MS = 300L
+
+/** The longest search the server takes (CrowdDirectory::MAX_QUERY on the web). */
+private const val MAX_QUERY = 60
+
+/** The overview's page; [crowdList] is the A–Z list or the hits for [query]. */
+fun LazyListScope.crowdsContent(
+    list: CrowdDirectory,
+    crowdList: CrowdList,
+    query: String = "",
+    onQuery: (String) -> Unit = {},
+    onMore: () -> Unit = {}
+) {
     block("header") {
         val navigator = LocalNavigator.current
         Column(
@@ -107,14 +139,76 @@ fun LazyListScope.crowdsContent(list: CrowdDirectory) {
             }
         }
     }
-    section("mine", "Deine Crowds", list.mine, "Du folgst noch keiner Crowd.")
-    section("others", "Weitere Crowds", list.others, "Noch keine weiteren Crowds.")
+    block("mine.title") { SectionTitle("Deine Crowds") }
+    if (list.mine.isEmpty()) block("mine.empty") { DashedNote("Du folgst noch keiner Crowd. Such dir unten eine aus.") }
+    list.mine.forEach { crowd -> block("mine.${crowd.id}") { ListedCrowd(crowd) } }
+
+    block("search") {
+        MildcrowdTextField(
+            "Crowd suchen",
+            query,
+            onQuery,
+            Modifier.testTag("crowds.search"),
+            prompt = "Name, Thema oder Ort",
+            keyboardOptions = MildcrowdKeyboard.NoCapitalization,
+            maxLength = MAX_QUERY
+        )
+    }
+
+    val searching = query.isNotBlank()
+    if (!searching) {
+        cards("popular", "Beliebt", list.highlights)
+        cards("newest", "Neu", list.newest)
+    }
+
+    block("all.title") { SectionTitle(if (searching) "Treffer" else allTitle(list.total)) }
+    if (crowdList.loaded && crowdList.crowds.isEmpty()) {
+        val empty = if (crowdList.isSearch) {
+            "Keine Crowd passt zu deiner Suche. Vielleicht gründest du sie?"
+        } else {
+            "Noch keine weiteren Crowds."
+        }
+        block("all.empty") { DashedNote(empty) }
+    }
+    crowdList.crowds.forEach { crowd -> block("all.${crowd.id}") { ListedCrowd(crowd) } }
+    if (crowdList.nextCursor != null) {
+        block("all.more") {
+            MildcrowdButton(
+                "Weitere laden",
+                onMore,
+                Modifier.testTag("crowds.more"),
+                kind = MildcrowdButtonKind.Secondary,
+                fullWidth = false
+            )
+        }
+    }
 }
 
-private fun LazyListScope.section(key: String, title: String, crowds: List<CrowdSummary>, empty: String) {
+/** "Alle Crowds (41)"; without a count from an older server just "Alle Crowds". */
+fun allTitle(total: Int?): String = if (total == null) "Alle Crowds" else "Alle Crowds ($total)"
+
+/** A highlight section as cards; left out when empty. */
+private fun LazyListScope.cards(key: String, title: String, crowds: List<CrowdSummary>) {
+    if (crowds.isEmpty()) return
     block("$key.title") { SectionTitle(title) }
-    if (crowds.isEmpty()) block("$key.empty") { DashedNote(empty) }
     crowds.forEach { crowd -> block("$key.${crowd.id}") { CrowdSummaryCard(crowd) } }
+}
+
+/** A crowd in a long list, on its own card: mark, name and members – compact, so pages of 20 stay easy to scan. */
+@Composable
+private fun ListedCrowd(crowd: CrowdSummary) {
+    CrowdRow(
+        crowd,
+        Modifier.clip(RoundedCornerShape(MildcrowdRadius.M.dp)).background(MildcrowdColors.Paper),
+        detail = crowdDetail(crowd),
+        padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    )
+}
+
+/** "4 Mitglieder · du bist Gastgeber:in", or null when there is nothing to say. */
+internal fun crowdDetail(crowd: CrowdSummary): String? {
+    val parts = listOfNotNull(crowd.membersCount?.let(::membersLabel), "du bist Gastgeber:in".takeIf { crowd.role == "host" })
+    return parts.joinToString(" · ").ifEmpty { null }
 }
 
 /** A crowd card of the overview: banner strip or colour surface, name, description and members. */
@@ -133,11 +227,7 @@ fun CrowdSummaryCard(crowd: CrowdSummary) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(crowd.name, style = MildcrowdType.CardTitle, color = MildcrowdColors.Night)
             Text(crowd.description, style = MildcrowdType.Small, color = MildcrowdColors.Ink2, maxLines = 3)
-            Text(
-                crowd.membersCount?.let(::membersLabel).orEmpty() + if (crowd.role == "host") " · du bist Gastgeber:in" else "",
-                style = MildcrowdType.Caption,
-                color = MildcrowdColors.Muted
-            )
+            crowdDetail(crowd)?.let { Text(it, style = MildcrowdType.Caption, color = MildcrowdColors.Muted) }
         }
     }
 }

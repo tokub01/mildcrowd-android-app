@@ -311,6 +311,10 @@ internal interface NetworkService {
     @GET("network/crowds")
     suspend fun crowds(): DataEnvelope<CrowdDirectory>
 
+    /** Every crowd the member does not follow, A–Z in pages of 20; `q` searches name, description and city. */
+    @GET("network/crowd-list")
+    suspend fun crowdList(@Query("q") query: String?, @Query("cursor") cursor: String?): Page<CrowdSummary>
+
     @GET("network/crowds/{slug}")
     suspend fun crowd(@Path("slug") slug: String): DataEnvelope<CrowdDetail>
 
