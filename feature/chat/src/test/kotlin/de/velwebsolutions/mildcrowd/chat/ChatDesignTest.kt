@@ -105,6 +105,27 @@ class ChatDesignTest {
     }
 
     @Test
+    fun aDayThatBeginsTwiceGetsDistinctRowKeys() {
+        // After a message without a time, and with sent times out of order (a chat whose lifetime changed).
+        val rows = timelineRows(
+            listOf(
+                item("a", "2", "2026-11-03T09:00:00Z"),
+                item("b", "1", null),
+                item("c", "2", "2026-11-03T12:00:00Z"),
+                item("d", "2", "2026-11-02T12:00:00Z"),
+                item("e", "2", "2026-11-03T13:00:00Z")
+            ),
+            7,
+            null,
+            "1",
+            now
+        )
+        val keys = rows.map { it.key }
+        assertEquals(listOf("day-2026-11-03", "a", "b", "day-2026-11-03-c", "c", "day-2026-11-02", "d", "day-2026-11-03-e", "e"), keys)
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
     fun daysAndTimesReadAsOnTheWeb() {
         assertEquals("14:05", ChatLayout.clockTime(Instant.parse("2026-11-03T13:05:00Z")))
         assertEquals("Heute", ChatLayout.dayLabel(now, now))
