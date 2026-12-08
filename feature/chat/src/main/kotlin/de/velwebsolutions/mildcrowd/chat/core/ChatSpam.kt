@@ -1,5 +1,6 @@
 package de.velwebsolutions.mildcrowd.chat.core
 
+import de.velwebsolutions.mildcrowd.chatcrypto.MessagePayload.WHITE_SPACE
 import java.text.BreakIterator
 import java.util.Locale
 import kotlin.math.ceil
@@ -22,11 +23,11 @@ object ChatSpam {
     private const val SAME_WORD_IN_A_ROW = 4
     private const val SAME_CHARACTER_MORE_THAN = 8
 
-    private val whiteSpace = Regex("(?U)\\s+")
+    private val whiteSpace = Regex("$WHITE_SPACE+")
     private val ignoredToken = Regex("^(?:@|https?://|www\\.)", RegexOption.IGNORE_CASE)
     private val word = Regex("[\\p{L}\\p{M}]+")
     private val notWordCharacter = Regex("[^\\p{L}\\p{M}\\p{N}]")
-    private val skippedCharacter = Regex("(?U)^[\\s\\p{N}]+$")
+    private val skippedCharacter = Regex("^(?:$WHITE_SPACE|\\p{N})+$")
 
     /** „Noch 27 s“ on the send button during a pause. */
     fun countdown(seconds: Int): String = "Noch $seconds s"
