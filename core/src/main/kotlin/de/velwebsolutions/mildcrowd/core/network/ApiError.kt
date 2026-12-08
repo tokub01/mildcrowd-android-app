@@ -1,5 +1,7 @@
 package de.velwebsolutions.mildcrowd.core.network
 
+import de.velwebsolutions.mildcrowd.core.diagnostics.ClientErrors
+
 /**
  * Everything that can go wrong with an API call, already translated into what the screens need: field errors for forms,
  * a German message for banners, and the states that change the whole app (signed out, locked). Same cases as iOS
@@ -80,8 +82,14 @@ sealed class ApiError(message: String) : Exception(message) {
         }
 
     companion object {
-        /** Turns any thrown error into an [ApiError]. */
-        fun from(error: Throwable): ApiError = error as? ApiError ?: Transport(error.message ?: error.toString())
+        /**
+         * Turns any thrown error into an [ApiError]. One that is not the API's own is reported by the test builds
+         * ([ClientErrors]): shown as a missing connection, it would otherwise go unnoticed.
+         */
+        fun from(error: Throwable): ApiError = error as? ApiError ?: run {
+            ClientErrors.caught(error)
+            Transport(error.message ?: error.toString())
+        }
     }
 }
 
