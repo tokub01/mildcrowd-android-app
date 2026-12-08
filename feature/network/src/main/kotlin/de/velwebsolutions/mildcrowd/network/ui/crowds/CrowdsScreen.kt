@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -50,7 +50,7 @@ import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
 import de.velwebsolutions.mildcrowd.network.api.CrowdDirectory
 import de.velwebsolutions.mildcrowd.network.api.CrowdSummary
 import de.velwebsolutions.mildcrowd.network.ui.components.ButtonFlow
-import de.velwebsolutions.mildcrowd.network.ui.components.CrowdMark
+import de.velwebsolutions.mildcrowd.network.ui.components.CrowdRow
 import de.velwebsolutions.mildcrowd.network.ui.components.NetworkPage
 import de.velwebsolutions.mildcrowd.network.ui.components.OnNightButton
 import de.velwebsolutions.mildcrowd.network.ui.components.OnNightKind
@@ -141,7 +141,7 @@ fun LazyListScope.crowdsContent(
     }
     block("mine.title") { SectionTitle("Deine Crowds") }
     if (list.mine.isEmpty()) block("mine.empty") { DashedNote("Du folgst noch keiner Crowd. Such dir unten eine aus.") }
-    list.mine.forEach { crowd -> block("mine.${crowd.id}") { CrowdRow(crowd) } }
+    list.mine.forEach { crowd -> block("mine.${crowd.id}") { ListedCrowd(crowd) } }
 
     block("search") {
         MildcrowdTextField(
@@ -170,7 +170,7 @@ fun LazyListScope.crowdsContent(
         }
         block("all.empty") { DashedNote(empty) }
     }
-    crowdList.crowds.forEach { crowd -> block("all.${crowd.id}") { CrowdRow(crowd) } }
+    crowdList.crowds.forEach { crowd -> block("all.${crowd.id}") { ListedCrowd(crowd) } }
     if (crowdList.nextCursor != null) {
         block("all.more") {
             MildcrowdButton(
@@ -194,27 +194,15 @@ private fun LazyListScope.cards(key: String, title: String, crowds: List<CrowdSu
     crowds.forEach { crowd -> block("$key.${crowd.id}") { CrowdSummaryCard(crowd) } }
 }
 
-/** A crowd in a long list: its mark, name and members – compact, so pages of 20 stay easy to scan. */
+/** A crowd in a long list, on its own card: mark, name and members – compact, so pages of 20 stay easy to scan. */
 @Composable
-fun CrowdRow(crowd: CrowdSummary) {
-    val navigator = LocalNavigator.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(MildcrowdRadius.M.dp))
-            .background(MildcrowdColors.Paper)
-            .pressable({ navigator.open(NetworkRoute.Crowd(crowd.slug)) })
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .testTag("crowd.row.${crowd.slug}"),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CrowdMark(crowd)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(crowd.name, style = MildcrowdType.BodyBold, color = MildcrowdColors.Night, maxLines = 1)
-            crowdDetail(crowd)?.let { Text(it, style = MildcrowdType.Caption, color = MildcrowdColors.Muted, maxLines = 1) }
-        }
-    }
+private fun ListedCrowd(crowd: CrowdSummary) {
+    CrowdRow(
+        crowd,
+        Modifier.clip(RoundedCornerShape(MildcrowdRadius.M.dp)).background(MildcrowdColors.Paper),
+        detail = crowdDetail(crowd),
+        padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+    )
 }
 
 /** "4 Mitglieder · du bist Gastgeber:in", or null when there is nothing to say. */

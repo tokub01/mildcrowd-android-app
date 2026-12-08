@@ -5,9 +5,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,14 +80,18 @@ fun postsStayLine(count: Int): String {
     return "Ihre $count Posts bleiben bei den Menschen, die sie geschrieben haben – nur ohne Crowd."
 }
 
-/** A row with a crowd mark, name and member count (Start, Entdecken, Suche, profile). */
+/**
+ * A row with a crowd mark, name and member count (Start, Entdecken, Suche, profile, the Crowds list). [padding] lies
+ * inside the tap area, so a row on its own card is tappable to its edges.
+ */
 @Composable
-fun CrowdRow(crowd: CrowdSummary, modifier: Modifier = Modifier, detail: String? = null) {
+fun CrowdRow(crowd: CrowdSummary, modifier: Modifier = Modifier, detail: String? = null, padding: PaddingValues = PaddingValues()) {
     val navigator = LocalNavigator.current
     Row(
         modifier
             .fillMaxWidth()
             .pressable({ navigator.open(NetworkRoute.Crowd(crowd.slug)) })
+            .padding(padding)
             .testTag("crowd.row.${crowd.slug}"),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
