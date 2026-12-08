@@ -481,7 +481,18 @@ class NetworkScreensTest {
         compose.onNodeWithTag("profile.edit").performClick()
         assertEquals(NetworkRoute.EditProfile, navigator.stack(MainTab.Source).last())
         capture("profile-own")
+        compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("profile.composeEntry"))
+        compose.onNodeWithTag("profile.composeEntry").performClick()
+        assertEquals(NetworkRoute.Compose(), navigator.sheet)
+        navigator.dismissSheet()
         scrollTo("Dein Profil sehen alle.")
+    }
+
+    @Test
+    fun `a foreign profile offers no composer`() {
+        show { NetworkPage { profileContent(profile, PostListState(state = Loadable.Loaded(Unit)), handlers, ProfileCallbacks({}, {})) } }
+        scrollTo("Noch keine Posts.")
+        compose.onNodeWithTag("profile.composeEntry").assertDoesNotExist()
     }
 
     @Test

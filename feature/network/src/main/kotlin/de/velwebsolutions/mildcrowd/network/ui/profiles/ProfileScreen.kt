@@ -87,6 +87,7 @@ import de.velwebsolutions.mildcrowd.network.ui.components.block
 import de.velwebsolutions.mildcrowd.network.ui.components.feedSection
 import de.velwebsolutions.mildcrowd.network.ui.components.handlers
 import de.velwebsolutions.mildcrowd.network.ui.components.share
+import de.velwebsolutions.mildcrowd.network.ui.feeds.ComposeEntry
 import de.velwebsolutions.mildcrowd.network.ui.retry
 import java.time.Instant
 
@@ -179,6 +180,19 @@ fun ProfileScreen(
 fun LazyListScope.profileContent(profile: Profile, posts: PostListState<NoContext>, handlers: FeedHandlers, callbacks: ProfileCallbacks) {
     block("header") { Header(profile, callbacks) }
     block("posts.title") { SectionTitle("Posts") }
+    // The own profile gets the composer entry of the Start, so a Post is written right where it will show.
+    if (profile.isMe) {
+        block("posts.compose") {
+            val navigator = LocalNavigator.current
+            ComposeEntry(
+                "Was möchtest du teilen?",
+                Modifier.testTag("profile.composeEntry"),
+                accessibilityLabel = "Dein Post: Was möchtest du teilen?"
+            ) {
+                navigator.present(NetworkRoute.Compose())
+            }
+        }
+    }
     feedSection(posts, handlers, empty = "Noch keine Posts.")
     profile.crowds?.let { crowds ->
         block("side.crowds") {
