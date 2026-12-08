@@ -3,12 +3,12 @@ package de.velwebsolutions.mildcrowd.chat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import de.velwebsolutions.mildcrowd.chat.core.ChatSpam
 import de.velwebsolutions.mildcrowd.chatcrypto.MessagePayload
+import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Instant
 
 /**
  * The chat's patterns on Android's ICU regex: the unit tests run the JDK's, which accepts what ICU refuses (the `(?U)`
