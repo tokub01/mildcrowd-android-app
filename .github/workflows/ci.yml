@@ -57,6 +57,20 @@ jobs:
         run: ./gradlew koverHtmlReportMildcrowd koverXmlReportMildcrowd koverVerifyMildcrowd koverVerifyMildcrowdLogic
       - name: Build debug and staging APKs
         run: ./gradlew :app:assembleDebug :app:assembleStaging
+      # Devices with 16 KB memory pages (and Google Play for new versions) refuse a 64-bit native library whose LOAD
+      # segments are aligned to 4 KB: loading it throws, e.g. libsodium when the chat opens for the first time. The
+      # emulator above uses 4 KB pages and would not notice.
+      - name: Native libraries fit 16 KB pages
+        run: |
+          apk=$(ls app/build/outputs/apk/staging/*.apk | head -1)
+          rm -rf "$RUNNER_TEMP/libs" && unzip -q -o "$apk" 'lib/*' -d "$RUNNER_TEMP/libs"
+          failed=0
+          for so in "$RUNNER_TEMP"/libs/lib/arm64-v8a/*.so "$RUNNER_TEMP"/libs/lib/x86_64/*.so; do
+            align=$(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | head -1)
+            echo "$align ${so#"$RUNNER_TEMP"/libs/}"
+            if [ $((align)) -lt $((0x4000)) ]; then echo "::error::${so#"$RUNNER_TEMP"/libs/} is aligned to $align, not 16 KB"; failed=1; fi
+          done
+          exit $failed
       - uses: actions/upload-artifact@v5
         if: always()
         with:
