@@ -57,6 +57,12 @@ class CrowdsViewModel @Inject constructor(private val repository: NetworkReposit
     private val mutableList = MutableStateFlow(CrowdList())
     val list: StateFlow<CrowdList> = mutableList.asStateFlow()
 
+    /**
+     * Counts the searches, so a page asked for before a newer search is dropped. The list itself cannot tell: a state
+     * flow keeps its old instance when the new list is equal.
+     */
+    private var searches = 0
+
     init {
         observe(NetworkSignals.crowds) { load() }
     }
@@ -77,6 +83,7 @@ class CrowdsViewModel @Inject constructor(private val repository: NetworkReposit
     /** The first page for the current query; an answer for a query that changed meanwhile is dropped. */
     suspend fun search() {
         val asked = query.value.trim()
+        searches++
         val result = attempt { repository.crowdList(asked, null) }
         if (asked != query.value.trim()) return
         result.onSuccess { page -> mutableList.value = CrowdList(page.data, page.nextCursor, asked, loaded = true) }
@@ -87,8 +94,9 @@ class CrowdsViewModel @Inject constructor(private val repository: NetworkReposit
     suspend fun loadMore() {
         val shown = list.value
         val cursor = shown.nextCursor ?: return
+        val search = searches
         val result = attempt { repository.crowdList(shown.query, cursor) }
-        if (list.value !== shown) return
+        if (search != searches) return
         result.onSuccess { page -> mutableList.value = shown.copy(crowds = shown.crowds + page.data, nextCursor = page.nextCursor) }
         result.apiError?.let { mutableError.value = it }
     }
