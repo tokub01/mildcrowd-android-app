@@ -97,7 +97,10 @@ class CrowdsViewModel @Inject constructor(private val repository: NetworkReposit
         val search = searches
         val result = attempt { repository.crowdList(shown.query, cursor) }
         if (search != searches) return
-        result.onSuccess { page -> mutableList.value = shown.copy(crowds = shown.crowds + page.data, nextCursor = page.nextCursor) }
+        // A crowd renamed between two pages can come again; the lazy list throws on a repeated key.
+        result.onSuccess { page ->
+            mutableList.value = shown.copy(crowds = (shown.crowds + page.data).distinctBy { it.id }, nextCursor = page.nextCursor)
+        }
         result.apiError?.let { mutableError.value = it }
     }
 }

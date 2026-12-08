@@ -303,8 +303,12 @@ class ScreenFlowsTest {
         show { CrowdsScreen(model) }
         text("Crowd suchen")
         compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("crowds.more"))
+        // The next page repeats Aquarium (renamed in between): it is shown once.
+        network.add("GET", "network/crowd-list", json = """{"data": [$aquarium], "meta": {"next_cursor": null, "per_page": 20}}""")
         compose.onNodeWithTag("crowds.more").performClick()
-        compose.settle { network.transport.requests.any { it.request.url.queryParameter("cursor") == "c2" } }
+        compose.settle { model.list.value.nextCursor == null }
+        assertEquals(listOf("aquarium"), model.list.value.crowds.map { it.slug })
+        assertTrue(network.transport.requests.any { it.request.url.queryParameter("cursor") == "c2" })
         compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("crowds.search"))
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("crowds.search"))).performTextInput("Lei")
         compose.settle { network.transport.requests.any { it.request.url.queryParameter("q") == "Lei" } }
