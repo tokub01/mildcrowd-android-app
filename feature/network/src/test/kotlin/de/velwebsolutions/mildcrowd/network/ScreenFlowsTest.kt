@@ -311,7 +311,7 @@ class ScreenFlowsTest {
         assertTrue(network.transport.requests.any { it.request.url.queryParameter("cursor") == "c2" })
         compose.onNodeWithTag("network.page").performScrollToNode(hasTestTag("crowds.search"))
         compose.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag("crowds.search"))).performTextInput("Lei")
-        compose.settle { network.transport.requests.any { it.request.url.queryParameter("q") == "Lei" } }
+        compose.settle { model.list.value.query == "Lei" }
     }
 
     @Test

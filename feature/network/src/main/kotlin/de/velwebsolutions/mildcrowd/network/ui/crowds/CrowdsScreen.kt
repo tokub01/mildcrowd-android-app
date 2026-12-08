@@ -97,7 +97,7 @@ private const val MAX_QUERY = 60
 /** The overview's page; [crowdList] is the A–Z list or the hits for [query]. */
 fun LazyListScope.crowdsContent(
     list: CrowdDirectory,
-    crowdList: CrowdList = CrowdList(),
+    crowdList: CrowdList,
     query: String = "",
     onQuery: (String) -> Unit = {},
     onMore: () -> Unit = {}
