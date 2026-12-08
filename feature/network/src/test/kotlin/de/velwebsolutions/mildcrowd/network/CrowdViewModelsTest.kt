@@ -97,7 +97,9 @@ class CrowdViewModelsTest(private val answersAtOnce: Boolean) {
         model.loadIfNeeded()
         model.loadIfNeeded()
         assertEquals(listOf("network/crowds", "network/crowd-list"), network.transport.requests.map { it.path })
-        assertNotNull(model.directory.value.valueOrNull)
+        val directory = checkNotNull(model.directory.value.valueOrNull)
+        assertEquals("an older server: its others are the highlights", directory.others, directory.highlights)
+        assertEquals(directory.mine, directory.copy(popular = directory.mine).highlights)
         assertEquals(listOf("aquarium"), model.list.value.crowds.map { it.slug })
         assertTrue(model.list.value.loaded)
 
