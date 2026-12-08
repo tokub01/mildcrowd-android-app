@@ -283,7 +283,8 @@ class ChatUiTest {
         compose.onNode(hasContentDescription("Aylin schreiben")).performClick()
         assertEquals("aylin", written)
         tapTag("chat.list.empty.new")
-        tap("Sichere deine Chats, falls du dein Gerät verlierst")
+        compose.onNodeWithText("Sichere deine Chats, falls du dein Gerät verlierst").assertExists()
+        tapTag("chat.backupRow.open")
         tapTag("chat.backupRow.later")
         compose.waitForIdle()
         canWrite = false
