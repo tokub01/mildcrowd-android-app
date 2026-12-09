@@ -58,6 +58,8 @@ android {
         versionName = "1.0.0"
         buildConfigField("String", "MILDCROWD_GATE_KEY", "\"\"")
         buildConfigField("String", "REVERB_HOST_OVERRIDE", "\"\"")
+        // Error reports to the staging server (core ClientErrors): the test builds only.
+        buildConfigField("boolean", "CLIENT_ERRORS", "false")
         // The host whose links open the app (App Links, see AndroidManifest.xml).
         manifestPlaceholders["appLinkHost"] = "mildcrowd.com"
     }
@@ -100,6 +102,10 @@ android {
             buildConfigField("String", "MILDCROWD_BASE_URL", "\"https://staging.mildcrowd.com\"")
             buildConfigField("String", "MILDCROWD_GATE_KEY", "\"${secret("MILDCROWD_GATE_KEY")}\"")
             manifestPlaceholders["appLinkHost"] = "staging.mildcrowd.com"
+            // Reports crashes and unexpected errors to staging (core ClientErrors), with readable class names and lines:
+            // shrunk exactly like the release, only not renamed (proguard-test-builds.pro).
+            buildConfigField("boolean", "CLIENT_ERRORS", "true")
+            proguardFile("proguard-test-builds.pro")
         }
         create("play") {
             // The Google Play test build: the real package name, but staging.mildcrowd.com behind the staging gate –
@@ -109,6 +115,10 @@ android {
             buildConfigField("String", "MILDCROWD_BASE_URL", "\"https://staging.mildcrowd.com\"")
             buildConfigField("String", "MILDCROWD_GATE_KEY", "\"${secret("MILDCROWD_GATE_KEY")}\"")
             manifestPlaceholders["appLinkHost"] = "staging.mildcrowd.com"
+            // Reports crashes and unexpected errors to staging (core ClientErrors), with readable class names and lines:
+            // shrunk exactly like the release, only not renamed (proguard-test-builds.pro).
+            buildConfigField("boolean", "CLIENT_ERRORS", "true")
+            proguardFile("proguard-test-builds.pro")
             signingConfig = signingConfigs.getByName("upload").takeIf { upload("KEYSTORE_PASSWORD").isNotEmpty() }
         }
     }

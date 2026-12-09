@@ -1,5 +1,6 @@
 package de.velwebsolutions.mildcrowd.core.network
 
+import de.velwebsolutions.mildcrowd.core.diagnostics.ClientErrors
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import kotlin.coroutines.resume
@@ -161,12 +162,15 @@ class ApiClient(
             }
         }
 
-        /** Any failure of a call as [ApiError]. */
-        fun map(error: Throwable): ApiError = when (error) {
-            is ApiError -> error
-            is SerializationException -> ApiError.Decoding(error.message ?: "Unerwartete Antwort")
-            is IllegalArgumentException -> ApiError.Decoding(error.message ?: "Unerwartete Antwort")
-            else -> ApiError.Transport(error.message ?: error.toString())
+        /** Any failure of a call as [ApiError]; one that is no answer of the server is reported by the test builds. */
+        fun map(error: Throwable): ApiError {
+            ClientErrors.caught(error)
+            return when (error) {
+                is ApiError -> error
+                is SerializationException -> ApiError.Decoding(error.message ?: "Unerwartete Antwort")
+                is IllegalArgumentException -> ApiError.Decoding(error.message ?: "Unerwartete Antwort")
+                else -> ApiError.Transport(error.message ?: error.toString())
+            }
         }
     }
 }

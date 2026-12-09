@@ -32,6 +32,11 @@ Voraussetzungen: JDK 21, Android SDK (Platform 37, Build-Tools), ein Emulator (A
   Für ein echtes Gerät die LAN-Adresse in `secrets.properties` setzen (siehe `secrets.properties.example`).
 - **staging** spricht mit `staging.mildcrowd.com`; das Gate-Passwort kommt aus `secrets.properties` oder der
   Umgebungsvariable `MILDCROWD_GATE_KEY` und wird nie committet.
+- **staging** und **play** (Google-Play-Test) melden Abstürze und unerwartete Fehler an den Staging-Server
+  (`core/diagnostics/ClientErrors`, `POST /api/v1/client-errors`): Typ, Meldung, Stacktrace, App-/Android-Version und
+  Gerätemodell, kein Konto und kein Inhalt. Sie stehen in Admin → Fehler („Android-App“) und in Nightwatch. Ein
+  Absturz wird beim nächsten Start gesendet. Beide Builds werden wie release verkleinert, aber nicht umbenannt
+  (`proguard-test-builds.pro`), damit die Stacktraces ohne Mapping lesbar sind. Der release-Build meldet nichts.
 - **release** spricht mit `mildcrowd.com` (ohne Gate-Schlüssel) und ist der Build für den Store. Jeder Push auf
   `main` lädt ihn signiert als Entwurf in den geschlossenen Test („alpha“, `.github/workflows/play-release.yml`); erst
   wer den Entwurf in der Play Console weiterschickt, gibt ihn in die Prüfung und an Tester oder den Store.
