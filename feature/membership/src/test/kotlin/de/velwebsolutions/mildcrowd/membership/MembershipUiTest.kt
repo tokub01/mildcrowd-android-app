@@ -480,8 +480,8 @@ class MembershipUiTest {
         assertEquals("http://localhost/agb", web.last())
         // Art. 246a § 1 Abs. 2 EGBGB: the right of withdrawal and its way (Google) before the purchase, with the Belehrung.
         compose.onNodeWithTag("checkout.withdrawal").performScrollTo().assertTextEquals(
-            "Du kannst den Kauf 14 Tage lang widerrufen. Widerruf und Erstattung laufen bei einem Kauf über Google Play " +
-                "ausschließlich über Google."
+            "Du kannst den Kauf 14 Tage lang widerrufen, am besten bei Google Play. Erklärst du den Widerruf uns gegenüber, " +
+                "gilt er trotzdem, und wir erstatten, was Google danach noch abbucht (AGB § 6 und § 10)."
         )
         compose.onNodeWithText("Die ersten 1 000 Mitglieder bekommen eine Preisgarantie (AGB § 5).").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Widerrufsbelehrung").performScrollTo().performClick()

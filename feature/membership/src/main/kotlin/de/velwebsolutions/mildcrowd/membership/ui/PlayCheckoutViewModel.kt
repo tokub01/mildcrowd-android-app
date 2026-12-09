@@ -41,7 +41,8 @@ fun AlreadyMember.text(): String = when (this) {
     AlreadyMember.Apple -> "Du bist schon Mitglied. Deine Mitgliedschaft läuft über deine Apple-ID; eine zweite brauchst du nicht."
 
     AlreadyMember.Google ->
-        "Du bist schon Mitglied. Deine Mitgliedschaft läuft über Google Play; Stufe und Laufzeit änderst du im Play Store."
+        "Du bist schon Mitglied. Deine Mitgliedschaft läuft über Google Play; " +
+            "die Laufzeit änderst du im Play Store, die Stufe auf Anfrage bei uns."
 
     else -> "Du bist schon Mitglied. Deine Mitgliedschaft läuft über die Website; eine zweite brauchst du nicht."
 }

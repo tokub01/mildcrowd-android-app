@@ -271,8 +271,10 @@ fun MembershipOverview.storeManagement(): StoreManagement? = when {
     )
 
     google?.managedByGoogle == true -> StoreManagement(
-        "Deine Mitgliedschaft läuft über Google Play. Stufe, Laufzeit und Kündigung verwaltest du im Play Store; Widerruf und " +
-            "Erstattung laufen ebenfalls über Google.",
+        "Deine Mitgliedschaft läuft über Google Play. Laufzeit und Kündigung verwaltest du im Play Store, Widerruf und " +
+            "Erstattung am besten ebenfalls über Google. Die Stufe wechseln geht in der App derzeit nicht; schreib uns dazu. " +
+            "Hat Google ein Jahresabo automatisch verlängert, kannst du es mit einem Monat Frist beenden: im Play Store " +
+            "kündigen und uns schreiben, den Rest erstatten wir dir (AGB § 6).",
         google.manageUrl,
         "membership.manageGoogle"
     )
