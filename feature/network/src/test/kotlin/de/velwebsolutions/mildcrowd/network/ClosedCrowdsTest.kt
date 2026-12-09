@@ -35,12 +35,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Geschlossene Crowds (docs/mildcrowd-network.md on the web): listed for everyone, read only by members, joined only with
  * the hosts' invitation link; hosts share and renew the link and take members out; Posts of members who left stay, marked.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w411dp-h4000dp")
 class ClosedCrowdsTest {
     @get:Rule val main = MainDispatcherRule()
 
@@ -153,6 +155,9 @@ class ClosedCrowdsTest {
         compose.onNodeWithTag("crowdForm.renewInvitation").performClick()
         waitFor("http://localhost/crowds/team/einladung/new")
         assertEquals("Der Einladungslink ist neu.", form.status.value)
+        // The confirmation lies over the page until it is dismissed.
+        form.dismissStatus()
+        compose.waitForIdle()
 
         scrollTo("crowdForm.remove.3")
         compose.onNodeWithTag("crowdForm.remove.1").assertDoesNotExist()
@@ -198,9 +203,9 @@ class ClosedCrowdsTest {
         unloaded.removeMember(3)
         assertEquals("Gastgeber:innen treten zuerst zurück.", unloaded.error.value?.userMessage)
 
-        network.add("POST", "network/crowds/team/invitation", 404, """{"message":"Nicht gefunden."}""")
+        network.add("POST", "network/crowds/team/invitation", 422, """{"message":"Nur geschlossene Crowds haben einen Einladungslink."}""")
         unloaded.renewInvitation()
-        assertEquals("Nicht gefunden.", unloaded.error.value?.userMessage)
+        assertEquals("Nur geschlossene Crowds haben einen Einladungslink.", unloaded.error.value?.userMessage)
     }
 
     @Test
