@@ -73,8 +73,8 @@ import de.velwebsolutions.mildcrowd.network.ui.components.NetworkPage
 import de.velwebsolutions.mildcrowd.network.ui.components.PaperBox
 import de.velwebsolutions.mildcrowd.network.ui.components.SectionTitle
 import de.velwebsolutions.mildcrowd.network.ui.components.UnderlinedLink
-import de.velwebsolutions.mildcrowd.network.ui.components.copyToClipboard
 import de.velwebsolutions.mildcrowd.network.ui.components.block
+import de.velwebsolutions.mildcrowd.network.ui.components.copyToClipboard
 import de.velwebsolutions.mildcrowd.network.ui.components.rememberImagePicker
 import de.velwebsolutions.mildcrowd.network.ui.components.share
 import de.velwebsolutions.mildcrowd.network.ui.retry
@@ -187,8 +187,8 @@ fun CrowdFormScreen(
                             )
                         } else {
                             ConsentCheck(
-                                "Geschlossene Crowd – nur mit Einladung. Im Verzeichnis sichtbar, lesen und beitreten nur mit eurem Link. " +
-                                    "Lässt sich später nicht wieder öffnen.",
+                                "Geschlossene Crowd – nur mit Einladung. Im Verzeichnis sichtbar, " +
+                                    "lesen und beitreten nur mit eurem Link. Lässt sich später nicht wieder öffnen.",
                                 state.input.inviteOnly,
                                 { value -> viewModel.updateInput { it.copy(inviteOnly = value) } },
                                 Modifier.testTag("crowdForm.inviteOnly")
