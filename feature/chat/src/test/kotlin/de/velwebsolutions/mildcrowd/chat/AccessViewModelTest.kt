@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -50,6 +51,17 @@ class AccessViewModelTest {
 
     private val support = ChatTestSupport()
     private val server get() = support.server
+
+    /**
+     * Every view model of a test, cleared after it like leaving the screen. A polling round still waiting for the server
+     * would otherwise resume after the rule removed the test dispatcher and fail whichever test runs next.
+     */
+    private val models = mutableListOf<ChatAccessViewModel>()
+
+    private fun tracked(model: ChatAccessViewModel) = model.also { models += it }
+
+    @After
+    fun clearModels() = models.forEach(::clear)
 
     private fun failing(key: String, status: Int = 500) {
         server.failures[key] = status to """{"message":"kaputt"}"""
@@ -80,7 +92,7 @@ class AccessViewModelTest {
         scheduler.runCurrent()
     }
 
-    private suspend fun loaded(context: ChatContext) = ChatAccessViewModel(context).also { it.load() }
+    private suspend fun loaded(context: ChatContext) = tracked(ChatAccessViewModel(context)).also { it.load() }
 
     @Test
     fun loadingDecidesTheScreen() = runTest {
@@ -319,7 +331,7 @@ class AccessViewModelTest {
         val phone = support.member(1)
         val laptop = support.context(1)
         laptop.vault.setStoredIdentity(phone.vault.storedIdentity)
-        val model = ChatAccessViewModel(laptop).apply { pollInterval = 10.milliseconds }
+        val model = tracked(ChatAccessViewModel(laptop)).apply { pollInterval = 10.milliseconds }
         model.load()
         assertTrue("nothing pending", model.pollOnce())
 
@@ -432,7 +444,7 @@ class AccessViewModelTest {
         model.requestLink()
         clear(model)
         assertNull(model.state.value.linkCheck)
-        val noStored = ChatAccessViewModel(support.context(2))
+        val noStored = tracked(ChatAccessViewModel(support.context(2)))
         noStored.requestLink()
         assertTrue("no stored identity to compare with", noStored.pollOnce())
     }
