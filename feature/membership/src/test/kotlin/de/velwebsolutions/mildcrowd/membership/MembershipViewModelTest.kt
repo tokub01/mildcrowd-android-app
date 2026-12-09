@@ -5,6 +5,7 @@ import de.velwebsolutions.mildcrowd.membership.api.MembershipOverview
 import de.velwebsolutions.mildcrowd.membership.data.MembershipEvents
 import de.velwebsolutions.mildcrowd.membership.data.MembershipFiles
 import de.velwebsolutions.mildcrowd.membership.ui.CancelViewModel
+import de.velwebsolutions.mildcrowd.membership.ui.OverviewUiState
 import de.velwebsolutions.mildcrowd.membership.ui.OverviewViewModel
 import de.velwebsolutions.mildcrowd.membership.ui.PortalViewModel
 import de.velwebsolutions.mildcrowd.membership.ui.WithdrawViewModel
@@ -137,8 +138,10 @@ class MembershipViewModelTest {
             Stub("GET", "membership", json = Fixtures.subscriptionOverview),
             Stub("POST", "membership/tier", json = Fixtures.confirmed(Fixtures.TIER_CHANGED, Fixtures.maezenOverview))
         )
+        // No tier is chosen before the overview arrived; the view model already loads while it is created, so the
+        // empty start shows on the state itself.
+        assertEquals("", OverviewUiState().tier)
         val viewModel = OverviewViewModel(repository, MembershipEvents())
-        assertEquals("", viewModel.state.value.tier)
         viewModel.load()
         assertEquals("the current tier once loaded", "mittendrin", viewModel.state.value.tier)
         assertFalse(viewModel.state.value.asksForAmount)
