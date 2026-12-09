@@ -579,8 +579,10 @@ class MembershipUiTest {
         val google = MembershipOverview.Google(managedByGoogle = true, manageUrl = "https://play.google.com/store/account/subscriptions")
         overview(subscription.copy(google = google, canCancel = false, canWithdraw = false)) { managed++ }
         compose.onNodeWithText(
-            "Deine Mitgliedschaft läuft über Google Play. Stufe, Laufzeit und Kündigung verwaltest du im Play Store; Widerruf und " +
-                "Erstattung laufen ebenfalls über Google."
+            "Deine Mitgliedschaft läuft über Google Play. Laufzeit und Kündigung verwaltest du im Play Store, Widerruf und Erstattung " +
+                "am besten ebenfalls über Google. Die Stufe wechseln geht in der App derzeit nicht; schreib uns dazu. Hat Google ein " +
+                "Jahresabo automatisch verlängert, kannst du es mit einem Monat Frist beenden: im Play Store kündigen und uns " +
+                "schreiben, den Rest erstatten wir dir (AGB § 6)."
         )
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("membership.portal").assertDoesNotExist()

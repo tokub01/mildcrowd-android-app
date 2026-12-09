@@ -144,17 +144,19 @@ fun PlayCheckoutContent(
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Bezahlt wird über dein Google-Konto. Das Abo verlängert sich automatisch um die gewählte Laufzeit, wenn du es " +
-                        "nicht vor Ablauf kündigst. Kündigen und die Stufe wechseln kannst du jederzeit in der Google Play Store App " +
-                        "unter Profil → Zahlungen & Abos → Abos.",
+                    "Alle Preise inkl. 19 % USt. Bezahlt wird über dein Google-Konto. Das Abo verlängert sich automatisch um die " +
+                        "gewählte Laufzeit, wenn du es nicht vor Ablauf kündigst. Kündigen kannst du jederzeit in der Google Play Store App " +
+                        "unter Profil → Zahlungen & Abos → Abos; die Stufe wechseln geht in der App derzeit nicht, schreib uns dazu. " +
+                        "Hat Google ein Jahresabo automatisch verlängert, kannst du es danach jederzeit mit einem Monat Frist beenden: " +
+                        "im Play Store kündigen und uns schreiben, den Rest erstatten wir dir (AGB § 6).",
                     style = MildcrowdType.Caption,
                     color = MildcrowdColors.Muted
                 )
                 // Art. 246a § 1 Abs. 2 EGBGB before the purchase, like checkout.blade.php: the right of withdrawal, and that
                 // for a Google Play purchase it is exercised with Google, not with Mildcrowd (AGB § 6 and § 10).
                 Text(
-                    "Du kannst den Kauf 14 Tage lang widerrufen. Widerruf und Erstattung laufen bei einem Kauf über Google Play " +
-                        "ausschließlich über Google.",
+                    "Du kannst den Kauf 14 Tage lang widerrufen, am besten bei Google Play. Erklärst du den Widerruf uns gegenüber, " +
+                        "gilt er trotzdem, und wir erstatten, was Google danach noch abbucht (AGB § 6 und § 10).",
                     style = MildcrowdType.Caption,
                     color = MildcrowdColors.Muted,
                     modifier = Modifier.testTag("checkout.withdrawal")
@@ -199,7 +201,7 @@ private fun OfferCard(tier: String, product: PlayProduct, enabled: Boolean, onPu
         if (product.description.isNotEmpty()) Text(product.description, style = MildcrowdType.Small, color = MildcrowdColors.Ink2)
         Text(price, style = MildcrowdType.BodyBold, color = MildcrowdColors.Night, modifier = Modifier.testTag("checkout.price.$tier"))
         AsyncMildcrowdButton(
-            "Abonnieren",
+            "Kostenpflichtig abonnieren",
             { onPurchase(product) },
             Modifier
                 .testTag("checkout.subscribe.$tier")
