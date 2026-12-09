@@ -41,6 +41,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.velwebsolutions.mildcrowd.core.network.ApiError
 import de.velwebsolutions.mildcrowd.design.components.AsyncMildcrowdButton
 import de.velwebsolutions.mildcrowd.design.components.AvatarTint
 import de.velwebsolutions.mildcrowd.design.components.Banner
@@ -177,23 +178,7 @@ fun CrowdFormScreen(
                             ColorChoice(options.colors, state.input.color) { value -> viewModel.updateInput { it.copy(color = value) } }
                             failure?.message("color")?.let { FieldError(it) }
                         }
-                        // Once closed, a crowd stays closed: its members wrote for each other (ManageCrowd::update).
-                        if (state.edit?.crowd?.inviteOnly == true) {
-                            Text(
-                                "Geschlossene Crowd: Nur Mitglieder lesen sie, beitreten geht nur mit dem Einladungslink. Das bleibt so.",
-                                style = MildcrowdType.Small,
-                                color = MildcrowdColors.Ink2,
-                                modifier = Modifier.testTag("crowdForm.closed")
-                            )
-                        } else {
-                            ConsentCheck(
-                                "Geschlossene Crowd – nur mit Einladung. Im Verzeichnis sichtbar, " +
-                                    "lesen und beitreten nur mit eurem Link. Lässt sich später nicht wieder öffnen.",
-                                state.input.inviteOnly,
-                                { value -> viewModel.updateInput { it.copy(inviteOnly = value) } },
-                                Modifier.testTag("crowdForm.inviteOnly")
-                            )
-                        }
+                        InviteOnlyChoice(state, viewModel)
                         if (options.regions.isNotEmpty()) {
                             RegionFields(options.regions, state.input, failure?.message("region") ?: failure?.message("city")) { change ->
                                 viewModel.updateInput(change)
@@ -233,61 +218,7 @@ fun CrowdFormScreen(
                             )
                         }
                     }
-                    block("roles") {
-                        var removing by remember { mutableStateOf<CrowdEditForm.MemberRole?>(null) }
-                        PaperBox {
-                            SectionTitle("Mitglieder und Gastgeber:innen")
-                            error?.message("role")?.let { FieldError(it) }
-                            edit.members.forEach { member ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        buildAnnotatedString {
-                                            append(member.displayName)
-                                            withStyle(SpanStyle(color = MildcrowdColors.Muted)) { append(" @${member.username}") }
-                                            append(" · ${member.roleLabel}")
-                                        },
-                                        style = MildcrowdType.Small,
-                                        color = MildcrowdColors.Ink,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    val host = member.role == "host"
-                                    Column(horizontalAlignment = Alignment.End) {
-                                        UnderlinedLink(
-                                            if (host) "Zu Mitglied machen" else "Zu Gastgeber:in machen",
-                                            { viewModel.launch { viewModel.setRole(member.id, if (host) "member" else "host") } },
-                                            style = MildcrowdType.Small
-                                        )
-                                        // Hosts step down before they can be taken out.
-                                        if (!host) {
-                                            UnderlinedLink(
-                                                "Aus der Crowd nehmen",
-                                                { removing = member },
-                                                style = MildcrowdType.Small,
-                                                color = MildcrowdColors.Danger,
-                                                modifier = Modifier.testTag("crowdForm.remove.${member.id}")
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            edit.hiddenMembersNote?.let { note ->
-                                Text(
-                                    note,
-                                    style = MildcrowdType.Small,
-                                    color = MildcrowdColors.Ink2,
-                                    modifier = Modifier.testTag("crowdForm.hiddenMembers")
-                                )
-                            }
-                        }
-                        removing?.let { member ->
-                            ConfirmDialog(
-                                title = "${member.displayName} aus der Crowd nehmen? Die Posts bleiben, markiert.",
-                                confirmLabel = "Aus der Crowd nehmen",
-                                onConfirm = { viewModel.launch { viewModel.removeMember(member.id) } },
-                                onDismiss = { removing = null }
-                            )
-                        }
-                    }
+                    block("roles") { RolesBox(edit, error, viewModel) }
                 }
                 block("side.rules") {
                     SideCard("Gute Hausregeln", tone = PanelTone.Dune) {
@@ -310,6 +241,85 @@ fun CrowdFormScreen(
                 }
             }
         }
+    }
+}
+
+/** Once closed, a crowd stays closed: its members wrote for each other (ManageCrowd::update). */
+@Composable
+private fun InviteOnlyChoice(state: CrowdFormState, viewModel: CrowdFormViewModel) {
+    if (state.edit?.crowd?.inviteOnly == true) {
+        Text(
+            "Geschlossene Crowd: Nur Mitglieder lesen sie, beitreten geht nur mit dem Einladungslink. Das bleibt so.",
+            style = MildcrowdType.Small,
+            color = MildcrowdColors.Ink2,
+            modifier = Modifier.testTag("crowdForm.closed")
+        )
+    } else {
+        ConsentCheck(
+            "Geschlossene Crowd – nur mit Einladung. Im Verzeichnis sichtbar, " +
+                "lesen und beitreten nur mit eurem Link. Lässt sich später nicht wieder öffnen.",
+            state.input.inviteOnly,
+            { value -> viewModel.updateInput { it.copy(inviteOnly = value) } },
+            Modifier.testTag("crowdForm.inviteOnly")
+        )
+    }
+}
+
+/** The role list: make hosts, step down, and take members out (hosts step down first). */
+@Composable
+private fun RolesBox(edit: CrowdEditForm, error: ApiError?, viewModel: CrowdFormViewModel) {
+    var removing by remember { mutableStateOf<CrowdEditForm.MemberRole?>(null) }
+    PaperBox {
+        SectionTitle("Mitglieder und Gastgeber:innen")
+        error?.message("role")?.let { FieldError(it) }
+        edit.members.forEach { member ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        append(member.displayName)
+                        withStyle(SpanStyle(color = MildcrowdColors.Muted)) { append(" @${member.username}") }
+                        append(" · ${member.roleLabel}")
+                    },
+                    style = MildcrowdType.Small,
+                    color = MildcrowdColors.Ink,
+                    modifier = Modifier.weight(1f)
+                )
+                val host = member.role == "host"
+                Column(horizontalAlignment = Alignment.End) {
+                    UnderlinedLink(
+                        if (host) "Zu Mitglied machen" else "Zu Gastgeber:in machen",
+                        { viewModel.launch { viewModel.setRole(member.id, if (host) "member" else "host") } },
+                        style = MildcrowdType.Small
+                    )
+                    // Hosts step down before they can be taken out.
+                    if (!host) {
+                        UnderlinedLink(
+                            "Aus der Crowd nehmen",
+                            { removing = member },
+                            style = MildcrowdType.Small,
+                            color = MildcrowdColors.Danger,
+                            modifier = Modifier.testTag("crowdForm.remove.${member.id}")
+                        )
+                    }
+                }
+            }
+        }
+        edit.hiddenMembersNote?.let { note ->
+            Text(
+                note,
+                style = MildcrowdType.Small,
+                color = MildcrowdColors.Ink2,
+                modifier = Modifier.testTag("crowdForm.hiddenMembers")
+            )
+        }
+    }
+    removing?.let { member ->
+        ConfirmDialog(
+            title = "${member.displayName} aus der Crowd nehmen? Die Posts bleiben, markiert.",
+            confirmLabel = "Aus der Crowd nehmen",
+            onConfirm = { viewModel.launch { viewModel.removeMember(member.id) } },
+            onDismiss = { removing = null }
+        )
     }
 }
 
