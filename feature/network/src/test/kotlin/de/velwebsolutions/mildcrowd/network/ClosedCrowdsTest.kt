@@ -182,7 +182,7 @@ class ClosedCrowdsTest {
         assertEquals("0", CrowdInput("Offen").fields.first { it.first == "invite_only" }.second)
         assertTrue(CrowdInput("Zu", inviteOnly = true).update.inviteOnly)
         val link = MildcrowdJson.snake.decodeFromString(CrowdInvitationLink.serializer(), """{"invitation_url":"http://localhost/x"}""")
-        assertEquals("http://localhost/x", link.invitationUrl)
+        assertEquals(CrowdInvitationLink("http://localhost/x"), link)
     }
 
     @Test
