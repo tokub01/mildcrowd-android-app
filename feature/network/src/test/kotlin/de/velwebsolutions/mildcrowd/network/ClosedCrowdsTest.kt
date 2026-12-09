@@ -12,10 +12,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import de.velwebsolutions.mildcrowd.core.network.MildcrowdJson
 import de.velwebsolutions.mildcrowd.design.navigation.LocalNavigator
 import de.velwebsolutions.mildcrowd.design.navigation.Navigator
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdTheme
 import de.velwebsolutions.mildcrowd.network.api.CrowdInput
+import de.velwebsolutions.mildcrowd.network.api.CrowdInvitationLink
 import de.velwebsolutions.mildcrowd.network.api.CrowdSummary
 import de.velwebsolutions.mildcrowd.network.api.Post
 import de.velwebsolutions.mildcrowd.network.ui.components.metaParts
@@ -179,6 +181,8 @@ class ClosedCrowdsTest {
         assertEquals("1", form.state.value.input.fields.first { it.first == "invite_only" }.second)
         assertEquals("0", CrowdInput("Offen").fields.first { it.first == "invite_only" }.second)
         assertTrue(CrowdInput("Zu", inviteOnly = true).update.inviteOnly)
+        val link = MildcrowdJson.snake.decodeFromString(CrowdInvitationLink.serializer(), """{"invitation_url":"http://localhost/x"}""")
+        assertEquals("http://localhost/x", link.invitationUrl)
     }
 
     @Test
