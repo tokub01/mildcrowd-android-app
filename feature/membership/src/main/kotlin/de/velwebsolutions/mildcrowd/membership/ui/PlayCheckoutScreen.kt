@@ -145,7 +145,8 @@ fun PlayCheckoutContent(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     "Alle Preise inkl. 19 % USt. Bezahlt wird über dein Google-Konto. Das Abo verlängert sich automatisch um die " +
-                        "gewählte Laufzeit, wenn du es nicht vor Ablauf kündigst. Kündigen kannst du jederzeit in der Google Play Store App " +
+                        "gewählte Laufzeit, wenn du es nicht vor Ablauf kündigst. Kündigen kannst du jederzeit " +
+                        "in der Google Play Store App " +
                         "unter Profil → Zahlungen & Abos → Abos; die Stufe wechseln geht in der App derzeit nicht, schreib uns dazu. " +
                         "Hat Google ein Jahresabo automatisch verlängert, kannst du es danach jederzeit mit einem Monat Frist beenden: " +
                         "im Play Store kündigen und uns schreiben, den Rest erstatten wir dir (AGB § 6).",
