@@ -115,7 +115,7 @@ class ClosedCrowdsTest {
         compose.onNodeWithTag("crowd.unfollow").performClick()
         waitFor("Zurück kommst du nur mit einer neuen Einladung")
         compose.onNodeWithTag("dialog.confirm").performClick()
-        compose.settle { network.transport.requests.any { it.method == "DELETE" && it.path == "network/crowds/team/follow" } }
+        compose.settle { network.transport.requests.any { it.request.method == "DELETE" && it.path == "network/crowds/team/follow" } }
     }
 
     @Test
@@ -126,7 +126,7 @@ class ClosedCrowdsTest {
         val model = models.keep(CrowdViewModel("team", network.repository))
         model.join("alt")
         assertEquals("Dieser Einladungslink gilt nicht mehr.", model.error.value?.userMessage)
-        assertTrue(network.transport.requests.none { it.method == "GET" })
+        assertTrue(network.transport.requests.none { it.request.method == "GET" })
     }
 
     @Test
