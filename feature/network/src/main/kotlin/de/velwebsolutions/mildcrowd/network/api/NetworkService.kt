@@ -37,6 +37,9 @@ internal data class RoleInput(val role: String)
 internal data class ConfirmInput(val confirm: Boolean)
 
 @Serializable
+internal data class TokenInput(val token: String)
+
+@Serializable
 internal data class PollVoteBody(val options: List<Int>)
 
 /** The network endpoints (`/api/v1/network`, Laravel `routes/api/v1/members/network.php`). */
@@ -349,6 +352,18 @@ internal interface NetworkService {
 
     @PUT("network/crowds/{slug}/members/{id}/role")
     suspend fun setRole(@Path("slug") slug: String, @Path("id") userId: Int, @Body body: RoleInput): Confirmed<RoleChange>
+
+    /** Hosts: take a member out of the crowd; their Posts stay, marked. */
+    @DELETE("network/crowds/{slug}/members/{id}")
+    suspend fun removeMember(@Path("slug") slug: String, @Path("id") userId: Int): MessageResponse
+
+    /** Hosts of a geschlossene Crowd: a new invitation link; the old one no longer lets anyone in. */
+    @POST("network/crowds/{slug}/invitation")
+    suspend fun renewInvitation(@Path("slug") slug: String): Confirmed<CrowdInvitationLink>
+
+    /** Join a geschlossene Crowd with the token of its invitation link. */
+    @POST("network/crowds/{slug}/join")
+    suspend fun joinCrowd(@Path("slug") slug: String, @Body body: TokenInput): MessageResponse
 
     @GET("network/crowds/{slug}/close")
     suspend fun crowdClosing(@Path("slug") slug: String): DataEnvelope<CrowdClosing>

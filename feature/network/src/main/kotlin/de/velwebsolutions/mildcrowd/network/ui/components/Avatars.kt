@@ -99,7 +99,9 @@ fun CrowdRow(crowd: CrowdSummary, modifier: Modifier = Modifier, detail: String?
         CrowdMark(crowd)
         Column(Modifier.weight(1f)) {
             Text(crowd.name, style = MildcrowdType.BodyBold, color = MildcrowdColors.Night, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val text = detail ?: crowd.membersCount?.let(::membersLabel)
+            val text = detail ?: listOfNotNull("Geschlossen".takeIf { crowd.inviteOnly }, crowd.membersCount?.let(::membersLabel))
+                .joinToString(" · ")
+                .ifEmpty { null }
             if (text != null) Text(text, style = MildcrowdType.Small, color = MildcrowdColors.Muted)
         }
     }

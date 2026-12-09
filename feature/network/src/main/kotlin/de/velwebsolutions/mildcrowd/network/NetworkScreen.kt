@@ -51,7 +51,12 @@ fun NetworkScreen(route: NetworkRoute) {
 
         NetworkRoute.Crowds -> CrowdsScreen()
 
-        is NetworkRoute.Crowd -> CrowdDetailScreen(route.slug, atMeetups = route.meetups, atCollection = route.collection)
+        is NetworkRoute.Crowd -> CrowdDetailScreen(
+            route.slug,
+            atMeetups = route.meetups,
+            atCollection = route.collection,
+            invitation = route.invitation
+        )
 
         is NetworkRoute.CollectPost -> CollectPostScreen(route.postId, route.slug)
 
