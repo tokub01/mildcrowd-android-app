@@ -205,9 +205,13 @@ private fun ListedCrowd(crowd: CrowdSummary) {
     )
 }
 
-/** "4 Mitglieder · du bist Gastgeber:in", or null when there is nothing to say. */
+/** "Geschlossen · 4 Mitglieder · du bist Gastgeber:in", or null when there is nothing to say. */
 internal fun crowdDetail(crowd: CrowdSummary): String? {
-    val parts = listOfNotNull(crowd.membersCount?.let(::membersLabel), "du bist Gastgeber:in".takeIf { crowd.role == "host" })
+    val parts = listOfNotNull(
+        "Geschlossen".takeIf { crowd.inviteOnly },
+        crowd.membersCount?.let(::membersLabel),
+        "du bist Gastgeber:in".takeIf { crowd.role == "host" }
+    )
     return parts.joinToString(" · ").ifEmpty { null }
 }
 

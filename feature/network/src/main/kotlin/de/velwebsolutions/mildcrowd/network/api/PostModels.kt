@@ -66,6 +66,8 @@ data class Post(
     val images: List<Image> = emptyList(),
     val carried: Carried? = null,
     val removedFromCrowd: Boolean = false,
+    /** The author left the crowd or was taken out; the Post stays, marked „hat die Crowd verlassen“. */
+    val authorLeftCrowd: Boolean = false,
     val held: Held? = null,
     val stats: Stats? = null,
     val conversation: Conversation? = null,

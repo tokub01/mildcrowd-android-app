@@ -94,7 +94,9 @@ fun CrowdDetailScreen(
     /** Opened from a meetup hint (`#treffen`): the page scrolls to „Treffen“ once they are there. */
     atMeetups: Boolean = false,
     /** Opened from „In Sammlung: …“: that collection is chosen. */
-    atCollection: Int? = null
+    atCollection: Int? = null,
+    /** Opened from the invitation link of a geschlossene Crowd: its token, offered as „Beitreten“. */
+    invitation: String? = null
 ) {
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val posts by viewModel.posts.state.collectAsStateWithLifecycle()
@@ -151,7 +153,7 @@ fun CrowdDetailScreen(
                     collectionForm,
                     viewModel.collectionActions()
                 )
-                CrowdPage(crowd, listState, viewModel, posts, members, memberQuery, extras, collectionsUi, onUnfollow = {
+                CrowdPage(crowd, listState, viewModel, posts, members, memberQuery, extras, collectionsUi, invitation, onUnfollow = {
                     confirmUnfollow =
                         true
                 }) {
@@ -170,9 +172,15 @@ fun CrowdDetailScreen(
         }
     }
     if (confirmUnfollow) {
+        val closed = loaded?.crowd?.inviteOnly == true
         ConfirmDialog(
-            title = "Der Crowd „${loaded?.crowd?.name.orEmpty()}“ nicht mehr folgen?",
-            confirmLabel = "Nicht mehr folgen",
+            title = if (closed) {
+                "„${loaded?.crowd?.name.orEmpty()}“ verlassen? Zurück kommst du nur mit einer neuen Einladung; " +
+                    "deine Posts bleiben, markiert."
+            } else {
+                "Der Crowd „${loaded?.crowd?.name.orEmpty()}“ nicht mehr folgen?"
+            },
+            confirmLabel = if (closed) "Crowd verlassen" else "Nicht mehr folgen",
             onConfirm = { viewModel.launch { viewModel.setFollowing(false) } },
             onDismiss = { confirmUnfollow = false }
         )
@@ -189,6 +197,7 @@ private fun CrowdPage(
     memberQuery: String,
     extras: CrowdMeetupsUi,
     collections: CrowdCollectionsUi,
+    invitation: String?,
     onUnfollow: () -> Unit,
     onCompose: () -> Unit
 ) {
@@ -205,7 +214,8 @@ private fun CrowdPage(
             onUnfollow = onUnfollow,
             onCompose = onCompose,
             extras = extras,
-            collections = collections
+            collections = collections,
+            onJoin = invitation?.let { token -> { viewModel.join(token) } }
         )
     }
 }
@@ -248,9 +258,11 @@ fun LazyListScope.crowdContent(
     onUnfollow: () -> Unit,
     onCompose: () -> Unit,
     extras: CrowdMeetupsUi = CrowdMeetupsUi.None,
-    collections: CrowdCollectionsUi = CrowdCollectionsUi.None
+    collections: CrowdCollectionsUi = CrowdCollectionsUi.None,
+    /** „Beitreten“ with the invitation link the page was opened from; null without one. */
+    onJoin: (suspend () -> Unit)? = null
 ) {
-    block("header") { Header(detail, onFollow, onUnfollow) }
+    block("header") { Header(detail, onFollow, onUnfollow, onJoin) }
     detail.welcome?.pate?.let { pate -> block("pate") { PateCard(pate) } }
     block("rules") {
         var showRules by rememberSaveable { mutableStateOf(false) }
@@ -260,6 +272,11 @@ fun LazyListScope.crowdContent(
             HouseRules(detail.houseRules)
         }
     }
+    if (!detail.contentVisible) {
+        // A geschlossene Crowd for someone outside: what is in it stays with its members (crowd-show.blade.php).
+        block("closed") { ClosedCrowdNote() }
+        return
+    }
     if (detail.canPost) block("compose") { ComposeEntry("Dein Post in ${detail.crowd.name}", onClick = onCompose) }
     // Only members get meetups and Willkommenspaten from the server.
     extras.meetups?.let { meetups ->
@@ -268,7 +285,7 @@ fun LazyListScope.crowdContent(
     collectionsSection(collections, detail.isHost)
     block("posts.title") { SectionTitle("Posts") }
     feedSection(posts, handlers, empty = "In dieser Crowd gibt es noch keine Posts.")
-    block("side.hosts") { SideCard("Gastgeber:innen") { detail.hosts.forEach { MemberRow(it) } } }
+    if (detail.hosts.isNotEmpty()) block("side.hosts") { SideCard("Gastgeber:innen") { detail.hosts.forEach { MemberRow(it) } } }
     if (detail.isMember && members != null) block("side.members") { MemberListCard(members, memberQuery, onMemberQuery) }
     detail.welcome?.let { welcome -> block("side.welcome") { VolunteerCard(welcome, extras.actions.onVolunteer) } }
     if (detail.isHost) {
@@ -292,14 +309,37 @@ fun LazyListScope.crowdContent(
     }
 }
 
+/** „Nur für Mitglieder dieser Crowd“ in place of Posts, meetups, collections and hosts of a geschlossene Crowd. */
 @Composable
-private fun Header(detail: CrowdDetail, onFollow: suspend () -> Unit, onUnfollow: () -> Unit) {
+private fun ClosedCrowdNote() {
+    val shape = RoundedCornerShape(MildcrowdRadius.M.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MildcrowdColors.Paper, shape)
+            .border(1.dp, MildcrowdColors.PaperLine, shape)
+            .padding(24.dp)
+            .semantics(mergeDescendants = true) {}
+            .testTag("crowd.closedNote"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("Nur für Mitglieder dieser Crowd", style = MildcrowdType.BodyBold, color = MildcrowdColors.Night)
+        Text(
+            "Posts, Treffen, Sammlungen und wer dabei ist, sehen nur Mitglieder. Wer schon drin ist, kann dir den Einladungslink schicken.",
+            style = MildcrowdType.Body,
+            color = MildcrowdColors.Ink2
+        )
+    }
+}
+
+@Composable
+private fun Header(detail: CrowdDetail, onFollow: suspend () -> Unit, onUnfollow: () -> Unit, onJoin: (suspend () -> Unit)?) {
     val navigator = LocalNavigator.current
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(MildcrowdRadius.M.dp)).background(MildcrowdColors.Paper)) {
         CrowdBanner(detail.crowd, height = if (detail.crowd.bannerUrl == null) 128.dp else 120.dp)
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Eyebrow("Crowd")
+                Eyebrow(if (detail.crowd.inviteOnly) "Geschlossene Crowd" else "Crowd")
                 Text(
                     detail.crowd.name,
                     style = MildcrowdType.display(28),
@@ -328,13 +368,36 @@ private fun Header(detail: CrowdDetail, onFollow: suspend () -> Unit, onUnfollow
                 Icon(Icons.Outlined.People, contentDescription = null, tint = MildcrowdColors.Ink2, modifier = Modifier.size(20.dp))
                 Text(membersLabel(detail.crowd.membersCount ?: 0), style = MildcrowdType.Body, color = MildcrowdColors.Ink2)
             }
+            if (!detail.isMember && detail.crowd.inviteOnly) {
+                Text(
+                    if (onJoin == null) {
+                        "Beitritt nur mit Einladung: Die Gastgeber:innen teilen den Link."
+                    } else {
+                        "Du bist eingeladen. Die Gastgeber:innen sehen alle Mitglieder dieser Crowd."
+                    },
+                    style = MildcrowdType.Small,
+                    color = MildcrowdColors.Ink2,
+                    modifier = Modifier.testTag("crowd.inviteOnly")
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (detail.isMember) {
+                    val label = if (detail.crowd.inviteOnly) "Mitglied ✓" else "Gefolgt ✓"
                     MildcrowdButton(
-                        "Gefolgt ✓",
+                        label,
                         onUnfollow,
                         fullWidth = false,
-                        modifier = Modifier.semantics { contentDescription = "Gefolgt ✓, Nicht mehr folgen" }.testTag("crowd.unfollow")
+                        modifier = Modifier.semantics {
+                            contentDescription = if (detail.crowd.inviteOnly) "$label, Crowd verlassen" else "$label, Nicht mehr folgen"
+                        }.testTag("crowd.unfollow")
+                    )
+                } else if (onJoin != null && detail.crowd.inviteOnly) {
+                    AsyncMildcrowdButton(
+                        "Beitreten",
+                        onJoin,
+                        kind = MildcrowdButtonKind.Accent,
+                        fullWidth = false,
+                        modifier = Modifier.testTag("crowd.join")
                     )
                 } else if (detail.canFollow) {
                     AsyncMildcrowdButton(

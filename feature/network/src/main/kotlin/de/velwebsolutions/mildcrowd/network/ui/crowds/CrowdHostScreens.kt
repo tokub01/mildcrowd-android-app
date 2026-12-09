@@ -32,7 +32,7 @@ import de.velwebsolutions.mildcrowd.network.ui.components.postsStayLine
 import de.velwebsolutions.mildcrowd.network.ui.retry
 
 /**
- * "„…“ schließen?" (/crowds/{slug}/schliessen): host-only confirmation with an explicit checkbox; Posts stay with their
+ * "„…“ auflösen?" (/crowds/{slug}/schliessen): host-only confirmation with an explicit checkbox; Posts stay with their
  * authors. Like the web, closing leads to the crowd overview; the closed crowd's screens leave the tab they were opened
  * on (a crowd reached from the Start or a profile) as well.
  */
@@ -54,10 +54,10 @@ fun CloseCrowdScreen(
             navigator.selectedTab = MainTab.Crowds
         }
     }
-    MildcrowdScreen(title = "Crowd schließen") {
+    MildcrowdScreen(title = "Crowd auflösen") {
         LoadableView(closing, onRetry = viewModel.retry(viewModel::load)) { info ->
             NetworkPage {
-                block("header") { PageHeader("„${info.name}“ schließen?") }
+                block("header") { PageHeader("„${info.name}“ auflösen?") }
                 block("form") {
                     PaperBox(spacing = 16) {
                         Bullets(
@@ -68,14 +68,14 @@ fun CloseCrowdScreen(
                             )
                         )
                         ConsentCheck(
-                            "Ja, ich möchte die Crowd endgültig schließen.",
+                            "Ja, ich möchte die Crowd endgültig auflösen.",
                             confirmed,
                             viewModel::setConfirmed,
                             Modifier.testTag("closeCrowd.confirm")
                         )
                         (error?.message("confirm") ?: error?.userMessage)?.let { FieldError(it) }
                         AsyncMildcrowdButton(
-                            "Crowd schließen",
+                            "Crowd auflösen",
                             viewModel::close,
                             kind = MildcrowdButtonKind.Destructive,
                             fullWidth = false,

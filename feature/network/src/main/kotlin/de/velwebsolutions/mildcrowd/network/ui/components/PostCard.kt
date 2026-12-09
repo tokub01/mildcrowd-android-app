@@ -337,6 +337,7 @@ internal class MetaPart(val text: String, val tag: String? = null, val descripti
 internal fun metaParts(post: Post, isDetail: Boolean, open: (NetworkRoute) -> Unit): List<MetaPart> = listOfNotNull(
     MetaPart("@${post.author.username}"),
     post.crowd?.let { crowd -> MetaPart(crowd.name, description = "in ${crowd.name}") { open(NetworkRoute.Crowd(crowd.slug)) } },
+    MetaPart("hat die Crowd verlassen", tag = "post.leftCrowd").takeIf { post.authorLeftCrowd },
     if (isDetail) {
         MetaPart(fullDate(post.createdAt))
     } else {

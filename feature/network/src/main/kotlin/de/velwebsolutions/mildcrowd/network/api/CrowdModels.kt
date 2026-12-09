@@ -49,7 +49,9 @@ data class CrowdDetail(
     /** „Mitglieder dürfen Treffen anlegen“. */
     val membersCreateMeetups: Boolean = false,
     /** Willkommenspaten (null for non-members). */
-    val welcome: CrowdWelcome? = null
+    val welcome: CrowdWelcome? = null,
+    /** Whether the viewer may read Posts, meetups, collections and hosts: false for non-members of a geschlossene Crowd. */
+    val contentVisible: Boolean = true
 )
 
 /** The member list of a crowd, for its members. */
@@ -82,7 +84,9 @@ data class CrowdEditForm(
     val members: List<MemberRole> = emptyList(),
     val options: CrowdOptions = CrowdOptions(),
     /** How many other members chose not to appear to this host (`hidden_members`, CrowdMemberList::hiddenFromHost). */
-    val hiddenMembers: Int = 0
+    val hiddenMembers: Int = 0,
+    /** The invitation link of a geschlossene Crowd; null for an open one. */
+    val invitationUrl: String? = null
 ) {
     /** The note under the role list while members are hidden (crowd-form.blade.php); null when none is. */
     val hiddenMembersNote: String?
@@ -114,7 +118,9 @@ data class CrowdInput(
     /** The Bundesland code (`BY`), null for none. */
     val region: String? = null,
     /** A city or area (at most 60), only with a region. */
-    val city: String = ""
+    val city: String = "",
+    /** „Geschlossene Crowd – nur mit Einladung“; once closed, the server keeps a crowd closed. */
+    val inviteOnly: Boolean = false
 ) {
     /** The multipart fields when founding (with the optional banner); region and city only with a region. */
     val fields: List<Pair<String, String>>
@@ -123,7 +129,8 @@ data class CrowdInput(
             "description" to description,
             "house_rules" to houseRules,
             "visibility" to visibility,
-            "color" to color
+            "color" to color,
+            "invite_only" to if (inviteOnly) "1" else "0"
         ) + region?.let { listOf("region" to it, "city" to city) }.orEmpty()
 
     /** What saving an edited crowd sends: `region` also as null, since leaving it out would keep the old one. */
@@ -137,7 +144,8 @@ data class CrowdInput(
             region?.let(::JsonPrimitive) ?: JsonNull,
             region?.let {
                 city
-            }.orEmpty()
+            }.orEmpty(),
+            inviteOnly
         )
 }
 
@@ -150,7 +158,8 @@ internal data class CrowdUpdate(
     val visibility: String,
     val color: String,
     val region: JsonElement,
-    val city: String
+    val city: String,
+    val inviteOnly: Boolean
 )
 
 /** One tile of the Karte der Crowds (`GET network/regions`): the Bundesland, its visible crowds and its grid cell. */
@@ -183,6 +192,10 @@ data class CrowdStatistics(val name: String, val totals: Totals, val weekly: Lis
     @Serializable
     data class Week(val week: MildcrowdInstant, val joined: Int = 0, val posts: Int = 0)
 }
+
+/** The new invitation link of a geschlossene Crowd. */
+@Serializable
+data class CrowdInvitationLink(val invitationUrl: String)
 
 /** The slug of a founded or saved crowd. */
 @Serializable

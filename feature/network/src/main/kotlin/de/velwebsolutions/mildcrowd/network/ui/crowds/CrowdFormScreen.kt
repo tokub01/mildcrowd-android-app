@@ -20,7 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,10 +41,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.velwebsolutions.mildcrowd.core.network.ApiError
 import de.velwebsolutions.mildcrowd.design.components.AsyncMildcrowdButton
 import de.velwebsolutions.mildcrowd.design.components.AvatarTint
 import de.velwebsolutions.mildcrowd.design.components.Banner
 import de.velwebsolutions.mildcrowd.design.components.Bullets
+import de.velwebsolutions.mildcrowd.design.components.ConsentCheck
 import de.velwebsolutions.mildcrowd.design.components.ErrorStateView
 import de.velwebsolutions.mildcrowd.design.components.FieldError
 import de.velwebsolutions.mildcrowd.design.components.LoadingView
@@ -59,16 +63,21 @@ import de.velwebsolutions.mildcrowd.design.theme.MildcrowdColors
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdRadius
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
 import de.velwebsolutions.mildcrowd.network.api.Choice
+import de.velwebsolutions.mildcrowd.network.api.CrowdEditForm
 import de.velwebsolutions.mildcrowd.network.api.CrowdInput
 import de.velwebsolutions.mildcrowd.network.ui.ImageConverter
+import de.velwebsolutions.mildcrowd.network.ui.components.ButtonFlow
 import de.velwebsolutions.mildcrowd.network.ui.components.ChoiceList
 import de.velwebsolutions.mildcrowd.network.ui.components.ChoiceMenu
+import de.velwebsolutions.mildcrowd.network.ui.components.ConfirmDialog
 import de.velwebsolutions.mildcrowd.network.ui.components.NetworkPage
 import de.velwebsolutions.mildcrowd.network.ui.components.PaperBox
 import de.velwebsolutions.mildcrowd.network.ui.components.SectionTitle
 import de.velwebsolutions.mildcrowd.network.ui.components.UnderlinedLink
 import de.velwebsolutions.mildcrowd.network.ui.components.block
+import de.velwebsolutions.mildcrowd.network.ui.components.copyToClipboard
 import de.velwebsolutions.mildcrowd.network.ui.components.rememberImagePicker
+import de.velwebsolutions.mildcrowd.network.ui.components.share
 import de.velwebsolutions.mildcrowd.network.ui.retry
 
 /**
@@ -169,6 +178,7 @@ fun CrowdFormScreen(
                             ColorChoice(options.colors, state.input.color) { value -> viewModel.updateInput { it.copy(color = value) } }
                             failure?.message("color")?.let { FieldError(it) }
                         }
+                        InviteOnlyChoice(state, viewModel)
                         if (options.regions.isNotEmpty()) {
                             RegionFields(options.regions, state.input, failure?.message("region") ?: failure?.message("city")) { change ->
                                 viewModel.updateInput(change)
@@ -187,17 +197,20 @@ fun CrowdFormScreen(
                 // Only an edited crowd has an edit form (and with it its slug).
                 if (edit != null) {
                     val slug = edit.crowd.slug
+                    edit.invitationUrl?.let { url ->
+                        block("invitation") { InvitationLinkBox(url, onRenew = viewModel::renewInvitation) }
+                    }
                     block("close") {
                         val navigator = LocalNavigator.current
                         PaperBox(border = MildcrowdColors.Danger) {
-                            SectionTitle("Crowd schließen")
+                            SectionTitle("Crowd auflösen")
                             Text(
                                 "Die Crowd verschwindet für alle. Die Posts bleiben bei den Menschen, die sie geschrieben haben.",
                                 style = MildcrowdType.Body,
                                 color = MildcrowdColors.Ink2
                             )
                             MildcrowdButton(
-                                "Crowd schließen …",
+                                "Crowd auflösen …",
                                 { navigator.open(NetworkRoute.CloseCrowd(slug)) },
                                 kind = MildcrowdButtonKind.Secondary,
                                 fullWidth = false,
@@ -205,40 +218,7 @@ fun CrowdFormScreen(
                             )
                         }
                     }
-                    block("roles") {
-                        PaperBox {
-                            SectionTitle("Gastgeber:innen")
-                            error?.message("role")?.let { FieldError(it) }
-                            edit.members.forEach { member ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        buildAnnotatedString {
-                                            append(member.displayName)
-                                            withStyle(SpanStyle(color = MildcrowdColors.Muted)) { append(" @${member.username}") }
-                                            append(" · ${member.roleLabel}")
-                                        },
-                                        style = MildcrowdType.Small,
-                                        color = MildcrowdColors.Ink,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    val host = member.role == "host"
-                                    UnderlinedLink(
-                                        if (host) "Zu Mitglied machen" else "Zu Gastgeber:in machen",
-                                        { viewModel.launch { viewModel.setRole(member.id, if (host) "member" else "host") } },
-                                        style = MildcrowdType.Small
-                                    )
-                                }
-                            }
-                            edit.hiddenMembersNote?.let { note ->
-                                Text(
-                                    note,
-                                    style = MildcrowdType.Small,
-                                    color = MildcrowdColors.Ink2,
-                                    modifier = Modifier.testTag("crowdForm.hiddenMembers")
-                                )
-                            }
-                        }
-                    }
+                    block("roles") { RolesBox(edit, error, viewModel) }
                 }
                 block("side.rules") {
                     SideCard("Gute Hausregeln", tone = PanelTone.Dune) {
@@ -260,6 +240,121 @@ fun CrowdFormScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Once closed, a crowd stays closed: its members wrote for each other (ManageCrowd::update). */
+@Composable
+private fun InviteOnlyChoice(state: CrowdFormState, viewModel: CrowdFormViewModel) {
+    if (state.edit?.crowd?.inviteOnly == true) {
+        Text(
+            "Geschlossene Crowd: Nur Mitglieder lesen sie, beitreten geht nur mit dem Einladungslink. Das bleibt so.",
+            style = MildcrowdType.Small,
+            color = MildcrowdColors.Ink2,
+            modifier = Modifier.testTag("crowdForm.closed")
+        )
+    } else {
+        ConsentCheck(
+            "Geschlossene Crowd – nur mit Einladung. Im Verzeichnis sichtbar, " +
+                "lesen und beitreten nur mit eurem Link. Lässt sich später nicht wieder öffnen.",
+            state.input.inviteOnly,
+            { value -> viewModel.updateInput { it.copy(inviteOnly = value) } },
+            Modifier.testTag("crowdForm.inviteOnly")
+        )
+    }
+}
+
+/** The role list: make hosts, step down, and take members out (hosts step down first). */
+@Composable
+private fun RolesBox(edit: CrowdEditForm, error: ApiError?, viewModel: CrowdFormViewModel) {
+    var removing by remember { mutableStateOf<CrowdEditForm.MemberRole?>(null) }
+    PaperBox {
+        SectionTitle("Mitglieder und Gastgeber:innen")
+        error?.message("role")?.let { FieldError(it) }
+        edit.members.forEach { member ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        append(member.displayName)
+                        withStyle(SpanStyle(color = MildcrowdColors.Muted)) { append(" @${member.username}") }
+                        append(" · ${member.roleLabel}")
+                    },
+                    style = MildcrowdType.Small,
+                    color = MildcrowdColors.Ink,
+                    modifier = Modifier.weight(1f)
+                )
+                val host = member.role == "host"
+                Column(horizontalAlignment = Alignment.End) {
+                    UnderlinedLink(
+                        if (host) "Zu Mitglied machen" else "Zu Gastgeber:in machen",
+                        { viewModel.launch { viewModel.setRole(member.id, if (host) "member" else "host") } },
+                        style = MildcrowdType.Small
+                    )
+                    // Hosts step down before they can be taken out.
+                    if (!host) {
+                        UnderlinedLink(
+                            "Aus der Crowd nehmen",
+                            { removing = member },
+                            style = MildcrowdType.Small,
+                            color = MildcrowdColors.Danger,
+                            modifier = Modifier.testTag("crowdForm.remove.${member.id}")
+                        )
+                    }
+                }
+            }
+        }
+        edit.hiddenMembersNote?.let { note ->
+            Text(
+                note,
+                style = MildcrowdType.Small,
+                color = MildcrowdColors.Ink2,
+                modifier = Modifier.testTag("crowdForm.hiddenMembers")
+            )
+        }
+    }
+    removing?.let { member ->
+        ConfirmDialog(
+            title = "${member.displayName} aus der Crowd nehmen? Die Posts bleiben, markiert.",
+            confirmLabel = "Aus der Crowd nehmen",
+            onConfirm = { viewModel.launch { viewModel.removeMember(member.id) } },
+            onDismiss = { removing = null }
+        )
+    }
+}
+
+/** The invitation link of a geschlossene Crowd for its hosts: share it, or replace it so the old one stops working. */
+@Composable
+private fun InvitationLinkBox(url: String, onRenew: suspend () -> Unit) {
+    val context = LocalContext.current
+    PaperBox(spacing = 12) {
+        SectionTitle("Einladungslink")
+        Text(
+            "Wer diesen Link hat und Mitglied bei Mildcrowd ist, kann der Crowd beitreten. Teilt ihn nur mit Menschen, die dazugehören.",
+            style = MildcrowdType.Body,
+            color = MildcrowdColors.Ink2
+        )
+        Text(url, style = MildcrowdType.Small, color = MildcrowdColors.Ink, modifier = Modifier.testTag("crowdForm.invitationUrl"))
+        ButtonFlow {
+            MildcrowdButton(
+                "Link teilen",
+                { share(context, url) },
+                fullWidth = false,
+                modifier = Modifier.testTag("crowdForm.shareInvitation")
+            )
+            MildcrowdButton(
+                "Kopieren",
+                { copyToClipboard(context, "Einladungslink", url) },
+                kind = MildcrowdButtonKind.Secondary,
+                fullWidth = false
+            )
+            AsyncMildcrowdButton(
+                "Neuen Link erstellen",
+                onRenew,
+                kind = MildcrowdButtonKind.Secondary,
+                fullWidth = false,
+                modifier = Modifier.testTag("crowdForm.renewInvitation")
+            )
         }
     }
 }
