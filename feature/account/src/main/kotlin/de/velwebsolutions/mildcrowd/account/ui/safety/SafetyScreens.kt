@@ -23,6 +23,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -70,7 +72,11 @@ import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
 import java.time.Instant
 import kotlinx.coroutines.launch
 
-/** Pfirsich (spring) at 30 % on paper, as a solid colour (the app does not draw see-through surfaces). */
+/**
+ * Pfirsich (spring) at 30 % on paper, as a solid colour (the app does not draw see-through surfaces). Mixed from the
+ * current palette, so the light dark-mode text stays readable on the dark-mode paper.
+ */
+private val ThisDeviceTint: Color get() = MildcrowdColors.Spring.copy(alpha = 0.3f).compositeOver(MildcrowdColors.Paper)
 
 /** Pull to refresh around a page that reloads its view model. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,7 +171,7 @@ private fun SignedIn(overview: DeviceOverview, viewModel: DevicesViewModel, onSi
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(MildcrowdColors.Spring.copy(alpha = 0.3f), RoundedCornerShape(MildcrowdRadius.TILE.dp))
+                .background(ThisDeviceTint, RoundedCornerShape(MildcrowdRadius.TILE.dp))
                 .padding(14.dp)
                 .semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(4.dp)
