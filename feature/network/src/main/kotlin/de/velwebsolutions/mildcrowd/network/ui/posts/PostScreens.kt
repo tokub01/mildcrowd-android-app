@@ -20,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -85,6 +86,7 @@ import de.velwebsolutions.mildcrowd.network.ui.compose.ComposerCallbacks
 import de.velwebsolutions.mildcrowd.network.ui.compose.ComposerForm
 import de.velwebsolutions.mildcrowd.network.ui.compose.callbacks
 import de.velwebsolutions.mildcrowd.network.ui.retry
+import kotlinx.coroutines.launch
 
 /**
  * The composer as a sheet: a new Post in the Start or a crowd, or a (quick) reply. While something is written or
@@ -132,6 +134,7 @@ fun ComposeScreen(
 @Composable
 private fun ComposePage(state: ComposeUiState, viewModel: ComposeViewModel, onClose: () -> Unit, onPublished: () -> Unit) {
     val navigator = LocalNavigator.current
+    val scope = rememberCoroutineScope()
     MildcrowdScreen(
         title = if (state.isReply) "Antworten" else "Post schreiben",
         closesItself = true,
@@ -144,6 +147,15 @@ private fun ComposePage(state: ComposeUiState, viewModel: ComposeViewModel, onCl
                     Icon(Icons.Outlined.Close, contentDescription = "Schließen", tint = MildcrowdColors.Night)
                 }
             }
+        },
+        // Top right like the usual composers, so sending stays reachable while the keyboard covers the form's button.
+        actions = {
+            MildcrowdTextButton(
+                text = state.submitLabel,
+                onClick = { scope.launch { viewModel.publish()?.let { onPublished() } } },
+                enabled = state.hasDraft && !state.isPublishing,
+                modifier = Modifier.padding(horizontal = 12.dp).testTag("compose.submitTop")
+            )
         }
     ) {
         LoadableView(state.context, onRetry = viewModel.retry(viewModel::load)) {

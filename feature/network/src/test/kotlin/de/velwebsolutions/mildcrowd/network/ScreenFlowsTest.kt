@@ -425,6 +425,24 @@ class ScreenFlowsTest {
     }
 
     @Test
+    fun `the send button at the top publishes and closes the sheet`() {
+        val network = StubbedNetwork(
+            stub("GET", "network/composer", Fixtures.composer),
+            stub("POST", "network/tone", """{"data":{"hint":null,"nudge":false}}"""),
+            stub("POST", "network/posts", """{"message":"Dein Post ist da.","suspended":false,"data":${postJson(98)}}""", 201)
+        )
+        val model = models.keep(network.composer("top-send"))
+        navigator.present(NetworkRoute.Compose(crowdSlug = "top-send"))
+        show(ScreenChrome(onClose = { navigator.dismissSheet() })) { ComposeScreen("top-send", null, model) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction()).performTextInput("Von oben gesendet.")
+        compose.waitForIdle()
+        compose.onNodeWithTag("compose.submitTop").performClick()
+        compose.waitUntil(5_000) { navigator.sheet == null }
+        assertTrue(network.transport.requests.any { it.request.method == "POST" && it.path == "network/posts" })
+    }
+
+    @Test
     fun `a profile and the own profile form`() {
         val network = StubbedNetwork(
             stub("GET", "network/profiles/jonas", Fixtures.profile),
