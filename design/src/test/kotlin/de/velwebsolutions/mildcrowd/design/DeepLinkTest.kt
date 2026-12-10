@@ -47,6 +47,12 @@ class DeepLinkTest {
         // The Konto-Hinweis `crowd_held` („Crowd bearbeiten“) links the edit form of the held crowd.
         assertEquals(NetworkRoute.EditCrowd("garten"), route("https://mildcrowd.com/crowds/garten/bearbeiten"))
         assertEquals(NetworkRoute.CloseCrowd("garten"), route("https://mildcrowd.com/crowds/garten/schliessen"))
+        // The invitation link of a geschlossene Crowd opens its page with the token; without one it is no route.
+        assertEquals(
+            NetworkRoute.Crowd("garten", invitation = "Ab12Cd34"),
+            route("https://mildcrowd.com/crowds/garten/einladung/Ab12Cd34")
+        )
+        assertNull(route("https://mildcrowd.com/crowds/garten/einladung"))
         assertEquals(NetworkRoute.Profile("mira"), route("https://mildcrowd.com/profil/mira"))
         assertEquals(NetworkRoute.Search("tee"), route("https://mildcrowd.com/app/suche?q=tee"))
         assertEquals(NetworkRoute.Source, route("https://mildcrowd.com/app"))

@@ -128,6 +128,9 @@ object DeepLink {
 
                 "statistik" -> NetworkRoute.CrowdStatistics(parts[1])
 
+                // The invitation link of a geschlossene Crowd: its page offers to join with the token.
+                "einladung" -> parts.getOrNull(3)?.let { NetworkRoute.Crowd(parts[1], invitation = it) }
+
                 // „#treffen“ (meetup hints) opens the page at its meetups.
                 else -> NetworkRoute.Crowd(parts[1], meetups = uri.rawFragment == "treffen", collection = query["sammlung"]?.toIntOrNull())
             }

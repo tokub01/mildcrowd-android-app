@@ -63,7 +63,9 @@ data class CrowdSummary(
      * sends everyone but the founder, the hosts and staff the placeholders ([HELD_NAME], a placeholder description, no
      * house rules). False from servers before the crowd check.
      */
-    val held: Boolean = false
+    val held: Boolean = false,
+    /** Geschlossene Crowd: listed, but only members read it; one joins with the hosts' invitation link. */
+    val inviteOnly: Boolean = false
 ) {
     /** „Bayern · München“; null without a region. */
     val place: String?

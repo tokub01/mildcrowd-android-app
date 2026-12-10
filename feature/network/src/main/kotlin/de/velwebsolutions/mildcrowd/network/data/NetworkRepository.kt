@@ -19,6 +19,7 @@ import de.velwebsolutions.mildcrowd.network.api.CrowdDetail
 import de.velwebsolutions.mildcrowd.network.api.CrowdDirectory
 import de.velwebsolutions.mildcrowd.network.api.CrowdEditForm
 import de.velwebsolutions.mildcrowd.network.api.CrowdInput
+import de.velwebsolutions.mildcrowd.network.api.CrowdInvitationLink
 import de.velwebsolutions.mildcrowd.network.api.CrowdMeetups
 import de.velwebsolutions.mildcrowd.network.api.CrowdMembers
 import de.velwebsolutions.mildcrowd.network.api.CrowdStatistics
@@ -60,6 +61,7 @@ import de.velwebsolutions.mildcrowd.network.api.SwipeDeck
 import de.velwebsolutions.mildcrowd.network.api.TagContext
 import de.velwebsolutions.mildcrowd.network.api.TimeCapsuleInput
 import de.velwebsolutions.mildcrowd.network.api.TimeCapsules
+import de.velwebsolutions.mildcrowd.network.api.TokenInput
 import de.velwebsolutions.mildcrowd.network.api.WeeklyLetter
 import de.velwebsolutions.mildcrowd.network.api.WeeklyLetterSummary
 import de.velwebsolutions.mildcrowd.network.api.WelcomeVolunteer
@@ -291,6 +293,15 @@ interface NetworkRepository {
     /** Returns the confirmation and whether the acting member is still a host. */
     suspend fun setRole(slug: String, userId: Int, role: String): Confirmed<RoleChange>
 
+    /** Hosts: takes [userId] out of the crowd and returns the confirmation. */
+    suspend fun removeMember(slug: String, userId: Int): String
+
+    /** Hosts of a geschlossene Crowd: the confirmation and the new invitation link. */
+    suspend fun renewInvitation(slug: String): Confirmed<CrowdInvitationLink>
+
+    /** Joins a geschlossene Crowd with the [token] of its invitation link and returns the confirmation. */
+    suspend fun joinCrowd(slug: String, token: String): String
+
     suspend fun crowdClosing(slug: String): CrowdClosing
 
     suspend fun closeCrowd(slug: String, confirm: Boolean): String
@@ -515,6 +526,12 @@ class DefaultNetworkRepository @Inject constructor(client: ApiClient) : NetworkR
     override suspend fun removeBanner(slug: String) = service.removeBanner(escape(slug)).message
 
     override suspend fun setRole(slug: String, userId: Int, role: String) = service.setRole(escape(slug), userId, RoleInput(role))
+
+    override suspend fun removeMember(slug: String, userId: Int) = service.removeMember(escape(slug), userId).message
+
+    override suspend fun renewInvitation(slug: String) = service.renewInvitation(escape(slug))
+
+    override suspend fun joinCrowd(slug: String, token: String) = service.joinCrowd(escape(slug), TokenInput(token)).message
 
     override suspend fun crowdClosing(slug: String) = service.crowdClosing(escape(slug)).data
 

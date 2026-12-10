@@ -41,8 +41,16 @@ sealed interface NetworkRoute : AppRoute {
     /** Crowds overview (/app/crowds). */
     @Serializable data object Crowds : NetworkRoute
 
-    /** One crowd (/crowds/{slug}); [meetups] opens it at „Treffen“, [collection] with that collection chosen in „Sammlungen“. */
-    @Serializable data class Crowd(val slug: String, val meetups: Boolean = false, val collection: Int? = null) : NetworkRoute
+    /**
+     * One crowd (/crowds/{slug}); [meetups] opens it at „Treffen“, [collection] with that collection chosen in „Sammlungen“,
+     * [invitation] with the token of a geschlossene Crowd's invitation link (/crowds/{slug}/einladung/{token}).
+     */
+    @Serializable data class Crowd(
+        val slug: String,
+        val meetups: Boolean = false,
+        val collection: Int? = null,
+        val invitation: String? = null
+    ) : NetworkRoute
 
     /** „Zu Sammlung hinzufügen …“ for a Post of the crowd [slug] (a sheet). */
     @Serializable data class CollectPost(val postId: Int, val slug: String) : NetworkRoute

@@ -352,7 +352,7 @@ class ScreenFlowsTest {
         )
         val model11 = models.keep(CloseCrowdViewModel("stadtgarten", network.repository))
         show { CloseCrowdScreen("stadtgarten", model11) }
-        text("„Stadtgarten“ schließen?").assertIsDisplayed()
+        text("„Stadtgarten“ auflösen?").assertIsDisplayed()
         text("Die Crowd verschwindet für alle 1 Mitglied.").assertIsDisplayed()
         compose.onNodeWithTag("closeCrowd.confirm").performClick()
         capture("crowd-close")

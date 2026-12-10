@@ -341,6 +341,14 @@ class CrowdViewModel @AssistedInject constructor(@Assisted val slug: String, pri
             load()
         }
     }
+
+    /** „Beitreten“ with the [token] of a geschlossene Crowd's invitation link; an outdated link is explained by the server. */
+    suspend fun join(token: String) {
+        if (confirm { repository.joinCrowd(slug, token) }) {
+            NetworkSignals.didChangeCrowds()
+            load()
+        }
+    }
 }
 
 /** What the crowd form shows. */
@@ -396,7 +404,8 @@ class CrowdFormViewModel @AssistedInject constructor(@Assisted val slug: String?
                         crowd.visibility,
                         crowd.color,
                         crowd.region?.code,
-                        crowd.city.orEmpty()
+                        crowd.city.orEmpty(),
+                        crowd.inviteOnly
                     )
                 mutableState.update { it.copy(edit = form, options = form.options, input = input) }
             } else {
@@ -467,6 +476,25 @@ class CrowdFormViewModel @AssistedInject constructor(@Assisted val slug: String?
             NetworkSignals.confirmation.value = change.message
             mutableState.update { it.copy(outcome = CrowdFormOutcome.Close) }
         }
+    }
+
+    /** Hosts: „Aus der Crowd nehmen“ (after confirming); the member's Posts stay, marked. */
+    suspend fun removeMember(userId: Int) {
+        val slug = slug ?: return
+        if (confirm { repository.removeMember(slug, userId) }) {
+            NetworkSignals.didChangeCrowds()
+            refresh(slug)
+        }
+    }
+
+    /** Hosts of a geschlossene Crowd: „Neuen Link erstellen“; the old link no longer lets anyone in. */
+    suspend fun renewInvitation() {
+        val slug = slug ?: return
+        val result = attempt { repository.renewInvitation(slug) }
+        mutableError.value = result.apiError
+        val renewed = result.getOrNull() ?: return
+        mutableStatus.value = renewed.message
+        mutableState.update { state -> state.copy(edit = state.edit?.copy(invitationUrl = renewed.data.invitationUrl)) }
     }
 
     fun consumeOutcome() = mutableState.update { it.copy(outcome = null) }
