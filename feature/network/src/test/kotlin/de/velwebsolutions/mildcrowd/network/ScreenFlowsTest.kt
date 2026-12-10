@@ -438,7 +438,8 @@ class ScreenFlowsTest {
         compose.onNode(hasSetTextAction()).performTextInput("Von oben gesendet.")
         compose.waitForIdle()
         compose.onNodeWithTag("compose.submitTop").performClick()
-        compose.waitUntil(5_000) { navigator.sheet == null }
+        // The upload runs in the view model's scope: its answer comes back through the main looper.
+        compose.settle { navigator.sheet == null }
         assertTrue(network.transport.requests.any { it.request.method == "POST" && it.path == "network/posts" })
     }
 
@@ -456,8 +457,7 @@ class ScreenFlowsTest {
         compose.onNode(hasSetTextAction()).performTextInput("Zu viel.")
         compose.waitForIdle()
         compose.onNodeWithTag("compose.submitTop").performClick()
-        compose.waitUntil(5_000) { network.transport.requests.any { it.request.method == "POST" && it.path == "network/posts" } }
-        compose.waitForIdle()
+        compose.settle { model.state.value.error != null }
         assertEquals(NetworkRoute.Compose(crowdSlug = "top-refused"), navigator.sheet)
     }
 
