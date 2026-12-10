@@ -443,6 +443,25 @@ class ScreenFlowsTest {
     }
 
     @Test
+    fun `the send button at the top keeps the sheet open when the post is refused`() {
+        val network = StubbedNetwork(
+            stub("GET", "network/composer", Fixtures.composer),
+            stub("POST", "network/tone", """{"data":{"hint":null,"nudge":false}}"""),
+            stub("POST", "network/posts", """{"message":"Zu lang.","errors":{"body":["Zu lang."]}}""", 422)
+        )
+        val model = models.keep(network.composer("top-refused"))
+        navigator.present(NetworkRoute.Compose(crowdSlug = "top-refused"))
+        show(ScreenChrome(onClose = { navigator.dismissSheet() })) { ComposeScreen("top-refused", null, model) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction()).performTextInput("Zu viel.")
+        compose.waitForIdle()
+        compose.onNodeWithTag("compose.submitTop").performClick()
+        compose.waitUntil(5_000) { network.transport.requests.any { it.request.method == "POST" && it.path == "network/posts" } }
+        compose.waitForIdle()
+        assertEquals(NetworkRoute.Compose(crowdSlug = "top-refused"), navigator.sheet)
+    }
+
+    @Test
     fun `a profile and the own profile form`() {
         val network = StubbedNetwork(
             stub("GET", "network/profiles/jonas", Fixtures.profile),
