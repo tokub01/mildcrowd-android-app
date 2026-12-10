@@ -540,7 +540,8 @@ class ScreenBranchesTest {
         navigator.open(NetworkRoute.Compose())
         val composer = models.keep(network.composer("ohne-sheet"))
         show { ComposeScreen("ohne-sheet", null, composer) }
-        text("Posten")
+        // „Posten“ stands in the top bar at once; the text field only once the composer has loaded.
+        waitFor { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(hasSetTextAction()).performTextInput("Hallo")
         compose.onNodeWithTag("compose.submit").performClick()
         waitFor { navigator.stack(MainTab.Source).last() == NetworkRoute.Discover }
