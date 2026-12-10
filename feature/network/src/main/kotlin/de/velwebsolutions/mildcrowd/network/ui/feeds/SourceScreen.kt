@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,6 +66,7 @@ import de.velwebsolutions.mildcrowd.network.api.Meetup
 import de.velwebsolutions.mildcrowd.network.api.MemoryYear
 import de.velwebsolutions.mildcrowd.network.api.SourceContext
 import de.velwebsolutions.mildcrowd.network.ui.PostListState
+import de.velwebsolutions.mildcrowd.network.ui.components.ButtonFlow
 import de.velwebsolutions.mildcrowd.network.ui.components.ComposeFab
 import de.velwebsolutions.mildcrowd.network.ui.components.CrowdRow
 import de.velwebsolutions.mildcrowd.network.ui.components.FabInset
@@ -196,8 +198,9 @@ fun LazyListScope.sourceContent(
         // The switch shows the chosen view at once; until the member chooses, what the server chose (members who follow
         // nobody start with Ganz Mildcrowd).
         val selection = state.filter ?: if (showAll) "alle" else "gefolgt"
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            SingleChoiceSegmentedButtonRow(Modifier.weight(1f).testTag("source.view")) {
+        // On phones „Durchblättern“ moves below the switch, so that „Ganz Mildcrowd“ keeps its line (like the web).
+        ButtonFlow(spacing = 12) {
+            SingleChoiceSegmentedButtonRow(Modifier.widthIn(max = 320.dp).testTag("source.view")) {
                 listOf("gefolgt" to "Gefolgt", "alle" to "Ganz Mildcrowd").forEachIndexed { index, (value, label) ->
                     SegmentedButton(
                         selected = selection == value,
@@ -212,7 +215,7 @@ fun LazyListScope.sourceContent(
                             inactiveBorderColor = MildcrowdColors.DuneLine
                         ),
                         icon = {}
-                    ) { Text(label, style = MildcrowdType.SmallBold) }
+                    ) { Text(label, style = MildcrowdType.SmallBold, maxLines = 1, softWrap = false) }
                 }
             }
             MildcrowdButton(

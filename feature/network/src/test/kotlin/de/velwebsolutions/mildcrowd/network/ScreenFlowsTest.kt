@@ -353,7 +353,7 @@ class ScreenFlowsTest {
         val model11 = models.keep(CloseCrowdViewModel("stadtgarten", network.repository))
         show { CloseCrowdScreen("stadtgarten", model11) }
         text("„Stadtgarten“ auflösen?").assertIsDisplayed()
-        text("Die Crowd verschwindet für alle 1 Mitglied.").assertIsDisplayed()
+        text("Die Crowd verschwindet – du bist ihr einziges Mitglied.").assertIsDisplayed()
         compose.onNodeWithTag("closeCrowd.confirm").performClick()
         capture("crowd-close")
 
@@ -422,6 +422,43 @@ class ScreenFlowsTest {
         compose.waitForIdle()
         assertTrue(model.state.value.body.isEmpty())
         assertEquals(null, navigator.sheet)
+    }
+
+    @Test
+    fun `the send button at the top publishes and closes the sheet`() {
+        val network = StubbedNetwork(
+            stub("GET", "network/composer", Fixtures.composer),
+            stub("POST", "network/tone", """{"data":{"hint":null,"nudge":false}}"""),
+            stub("POST", "network/posts", """{"message":"Dein Post ist da.","suspended":false,"data":${postJson(98)}}""", 201)
+        )
+        val model = models.keep(network.composer("top-send"))
+        navigator.present(NetworkRoute.Compose(crowdSlug = "top-send"))
+        show(ScreenChrome(onClose = { navigator.dismissSheet() })) { ComposeScreen("top-send", null, model) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction()).performTextInput("Von oben gesendet.")
+        compose.waitForIdle()
+        compose.onNodeWithTag("compose.submitTop").performClick()
+        // The upload runs in the view model's scope: its answer comes back through the main looper.
+        compose.settle { navigator.sheet == null }
+        assertTrue(network.transport.requests.any { it.request.method == "POST" && it.path == "network/posts" })
+    }
+
+    @Test
+    fun `the send button at the top keeps the sheet open when the post is refused`() {
+        val network = StubbedNetwork(
+            stub("GET", "network/composer", Fixtures.composer),
+            stub("POST", "network/tone", """{"data":{"hint":null,"nudge":false}}"""),
+            stub("POST", "network/posts", """{"message":"Zu lang.","errors":{"body":["Zu lang."]}}""", 422)
+        )
+        val model = models.keep(network.composer("top-refused"))
+        navigator.present(NetworkRoute.Compose(crowdSlug = "top-refused"))
+        show(ScreenChrome(onClose = { navigator.dismissSheet() })) { ComposeScreen("top-refused", null, model) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasSetTextAction()).performTextInput("Zu viel.")
+        compose.waitForIdle()
+        compose.onNodeWithTag("compose.submitTop").performClick()
+        compose.settle { model.state.value.error != null }
+        assertEquals(NetworkRoute.Compose(crowdSlug = "top-refused"), navigator.sheet)
     }
 
     @Test

@@ -74,8 +74,15 @@ fun membersLabel(count: Int): String = "$count ${if (count == 1) "Mitglied" else
 /** "12 Posts" / "1 Post". */
 fun postsLabel(count: Int): String = "$count ${if (count == 1) "Post" else "Posts"}"
 
+/** Who loses a crowd that closes: one line of the closing page (a host alone does not read "für alle 1 Mitglied"). */
+fun crowdGoneLine(members: Int): String {
+    if (members == 1) return "Die Crowd verschwindet – du bist ihr einziges Mitglied."
+    return "Die Crowd verschwindet für alle ${membersLabel(members)}."
+}
+
 /** What happens to the posts of a crowd that closes: one line of the closing page. */
 fun postsStayLine(count: Int): String {
+    if (count == 0) return "In der Crowd gibt es noch keine Posts."
     if (count == 1) return "Ihr Post bleibt bei dem Menschen, der ihn geschrieben hat – nur ohne Crowd."
     return "Ihre $count Posts bleiben bei den Menschen, die sie geschrieben haben – nur ohne Crowd."
 }
