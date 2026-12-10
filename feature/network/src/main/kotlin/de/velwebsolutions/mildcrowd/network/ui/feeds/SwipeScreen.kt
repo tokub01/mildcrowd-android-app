@@ -73,6 +73,7 @@ import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
 import de.velwebsolutions.mildcrowd.network.api.Post
 import de.velwebsolutions.mildcrowd.network.api.SwipeDeck
 import de.velwebsolutions.mildcrowd.network.ui.PostAction
+import de.velwebsolutions.mildcrowd.network.ui.components.ButtonFlow
 import de.velwebsolutions.mildcrowd.network.ui.components.OnNightButton
 import de.velwebsolutions.mildcrowd.network.ui.components.OnNightKind
 import de.velwebsolutions.mildcrowd.network.ui.components.PostCard
@@ -286,7 +287,8 @@ private fun EndCard(deck: SwipeDeck) {
                 )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // On phones both buttons do not fit side by side: the second moves below instead of breaking its label.
+        ButtonFlow(spacing = 12) {
             MildcrowdButton(
                 "Zur Startseite",
                 {

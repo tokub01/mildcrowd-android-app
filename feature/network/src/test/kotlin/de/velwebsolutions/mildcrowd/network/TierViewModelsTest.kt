@@ -10,6 +10,7 @@ import de.velwebsolutions.mildcrowd.network.api.TimeCapsuleInput
 import de.velwebsolutions.mildcrowd.network.api.TimeCapsules
 import de.velwebsolutions.mildcrowd.network.api.Yearbook
 import de.velwebsolutions.mildcrowd.network.data.NetworkRepository
+import de.velwebsolutions.mildcrowd.network.ui.components.crowdGoneLine
 import de.velwebsolutions.mildcrowd.network.ui.components.postsStayLine
 import de.velwebsolutions.mildcrowd.network.ui.profiles.CapsuleDraft
 import de.velwebsolutions.mildcrowd.network.ui.profiles.TimeCapsulesViewModel
@@ -269,6 +270,9 @@ class TierViewModelsTest {
     fun `the closing page says what happens to one post and to many`() {
         assertEquals("Ihr Post bleibt bei dem Menschen, der ihn geschrieben hat – nur ohne Crowd.", postsStayLine(1))
         assertEquals("Ihre 9 Posts bleiben bei den Menschen, die sie geschrieben haben – nur ohne Crowd.", postsStayLine(9))
+        assertEquals("In der Crowd gibt es noch keine Posts.", postsStayLine(0))
+        assertEquals("Die Crowd verschwindet – du bist ihr einziges Mitglied.", crowdGoneLine(1))
+        assertEquals("Die Crowd verschwindet für alle 4 Mitglieder.", crowdGoneLine(4))
     }
 
     @Test

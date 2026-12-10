@@ -27,7 +27,7 @@ import de.velwebsolutions.mildcrowd.network.ui.components.StatGrid
 import de.velwebsolutions.mildcrowd.network.ui.components.WeekChart
 import de.velwebsolutions.mildcrowd.network.ui.components.WeekRow
 import de.velwebsolutions.mildcrowd.network.ui.components.block
-import de.velwebsolutions.mildcrowd.network.ui.components.membersLabel
+import de.velwebsolutions.mildcrowd.network.ui.components.crowdGoneLine
 import de.velwebsolutions.mildcrowd.network.ui.components.postsStayLine
 import de.velwebsolutions.mildcrowd.network.ui.retry
 
@@ -62,7 +62,7 @@ fun CloseCrowdScreen(
                     PaperBox(spacing = 16) {
                         Bullets(
                             listOf(
-                                "Die Crowd verschwindet für alle ${membersLabel(info.membersCount)}.",
+                                crowdGoneLine(info.membersCount),
                                 postsStayLine(info.postsCount),
                                 "Das lässt sich nicht rückgängig machen."
                             )
