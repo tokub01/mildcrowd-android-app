@@ -101,7 +101,7 @@ data class OperationIssue(
     val textToCopy: String
         get() = copyText ?: listOfNotNull(
             title,
-            listOfNotNull(sourceLabel, kindLabel, environment, "${occurrences}×").joinToString(" · "),
+            listOfNotNull(sourceLabel, kindLabel, environment, "$occurrences×").joinToString(" · "),
             message?.let { "\n$it\n" },
             location?.let { "Ort: $it" },
             path?.let { "Aufruf: $it" },
