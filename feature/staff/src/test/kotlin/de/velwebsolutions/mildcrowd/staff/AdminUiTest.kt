@@ -23,6 +23,7 @@ import de.velwebsolutions.mildcrowd.core.network.Page
 import de.velwebsolutions.mildcrowd.design.navigation.StaffRoute
 import de.velwebsolutions.mildcrowd.staff.api.AdminDashboard
 import de.velwebsolutions.mildcrowd.staff.api.IssuePage
+import de.velwebsolutions.mildcrowd.staff.api.IssueSource
 import de.velwebsolutions.mildcrowd.staff.api.MollieCustomer
 import de.velwebsolutions.mildcrowd.staff.api.MollieLookup
 import de.velwebsolutions.mildcrowd.staff.api.MolliePayment
@@ -444,7 +445,10 @@ class AdminUiTest {
     fun `an issue is copied to the clipboard, and a long message opens in full`() {
         val long = "a".repeat(610) + "ENDE"
         val first = Decoded.issues.data.first().copy(message = long, copyText = "Kopiertext")
-        repository.issues = Result.success(Decoded.issues.copy(data = listOf(first) + Decoded.issues.data.drop(1)))
+        val sources = listOf(IssueSource("server", "Server", 1), IssueSource("google_play", "Google Play", 1))
+        repository.issues = Result.success(
+            Decoded.issues.copy(data = listOf(first) + Decoded.issues.data.drop(1), meta = Decoded.issues.meta.copy(sources = sources))
+        )
         val viewModel = IssuesViewModel(repository)
         ui.show { IssuesScreen(viewModel) }
         compose.onNodeWithText("Ganze Meldung zeigen").performScrollTo().assertIsDisplayed()
@@ -457,6 +461,14 @@ class AdminUiTest {
         val clipboard = ApplicationProvider.getApplicationContext<Application>().getSystemService(ClipboardManager::class.java)
         assertEquals("Kopiertext", clipboard.primaryClip?.getItemAt(0)?.text.toString())
         assertEquals("In die Zwischenablage kopiert.", viewModel.state.value.message)
+
+        compose.onNodeWithTag("issues.copy-all").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("2 Einträge in die Zwischenablage kopiert.", viewModel.state.value.message)
+        compose.onNodeWithTag("issues.source").performScrollTo().performClick()
+        compose.onNodeWithText("Google Play (1 offen)").performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("issues 1 false google_play"))
     }
 
     @Test
