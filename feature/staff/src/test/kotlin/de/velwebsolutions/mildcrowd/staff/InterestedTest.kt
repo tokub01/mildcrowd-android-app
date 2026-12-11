@@ -138,7 +138,7 @@ class InterestedUiTest {
         compose.onNodeWithTag("interested.invite.8").assertDoesNotExist()
         ui.shot("interested")
 
-        compose.onNodeWithText("App Store Connect: TestFlight").performClick()
+        compose.onNodeWithText("App Store Connect: TestFlight").performScrollTo().performClick()
         assertEquals(listOf("https://appstoreconnect.apple.com/apps/1/testflight/ios"), ui.web)
 
         compose.onNodeWithTag("interested.copy.7").performScrollTo().performClick()

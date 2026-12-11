@@ -151,7 +151,7 @@ class RouteScreensTest {
         route = StaffRoute.AdminIssues
         compose.onNodeWithText("Fehler und Probleme").assertExists()
         route = StaffRoute.AdminInterested
-        compose.onNodeWithText("Store-Adresse kopieren", substring = true).assertExists()
+        compose.onNodeWithTag("interested.view").assertExists()
         // A statistics tile opens the queue with its status.
         route = StaffRoute.ModerationQueue("in_review")
         compose.onNodeWithText("Warteschlange").assertExists()
