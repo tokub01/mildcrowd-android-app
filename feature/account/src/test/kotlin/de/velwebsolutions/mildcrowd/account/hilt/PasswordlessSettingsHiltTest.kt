@@ -88,7 +88,7 @@ class PasswordlessSettingsHiltTest : DeviceScreenTest() {
         passkeys.failure = PasskeyFailure.AlreadyRegistered()
         compose.onNodeWithTag("passkeys.add").tap()
         waitForText("Auf diesem Gerät gibt es schon einen Passkey für dein Konto.")
-        compose.onNodeWithContentDescription("Schließen").press()
+        compose.onNodeWithContentDescription("Fehlermeldung schließen").press()
         passkeys.failure = null
         stub("POST", "account/passkeys", """{"message":"x","errors":{"challenge":["Die Anfrage ist abgelaufen."]}}""", status = 422)
         compose.onNodeWithTag("passkeys.add").tap()

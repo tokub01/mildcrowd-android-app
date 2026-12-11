@@ -108,6 +108,13 @@ class ModelsTest {
     }
 
     @Test
+    fun `an image without a description is named for TalkBack instead of being skipped`() {
+        assertEquals("Ein Feld", Post.Image(1, "u", alt = "Ein Feld").spokenDescription)
+        assertEquals("Bild ohne Beschreibung", Post.Image(1, "u").spokenDescription)
+        assertEquals("Bild ohne Beschreibung", Post.Image(1, "u", alt = "  ").spokenDescription)
+    }
+
+    @Test
     fun `lists, contexts and the swipe deck`() {
         roundTrip(FeedPage.serializer(NoContext.serializer()), FeedPage<NoContext>())
         assertNull(FeedPage<NoContext>().nextCursor)
