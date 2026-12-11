@@ -19,13 +19,20 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -51,7 +58,10 @@ object MildcrowdKeyboard {
     val Sentences = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
 }
 
-/** A labelled text field in the web's style with an optional error and hint below it. */
+/**
+ * A labelled text field in the web's style with an optional error and hint below it. A secure field without its own
+ * [trailing] button gets the eye „Passwort anzeigen“ / „Passwort verbergen“ that shows what was typed, as on the web.
+ */
 @Composable
 fun MildcrowdTextField(
     label: String,
@@ -69,10 +79,17 @@ fun MildcrowdTextField(
     enabled: Boolean = true,
     /** The server's limit in characters (the web's `maxlength`): longer input is cut there. */
     maxLength: Int? = null,
-    /** A button at the end of the field, e.g. the eye that shows a password. */
+    /** A button at the end of the field; replaces the eye of a secure field. */
     trailing: (@Composable () -> Unit)? = null
 ) {
     val shape = RoundedCornerShape(MildcrowdRadius.XS.dp)
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val ownEye = isSecure && trailing == null
+    val end: (@Composable () -> Unit)? = if (ownEye) {
+        { PasswordToggle(shown, onToggle = { shown = !shown }) }
+    } else {
+        trailing
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MildcrowdType.SmallBold, color = MildcrowdColors.Ink)
         BasicTextField(
@@ -84,7 +101,7 @@ fun MildcrowdTextField(
             singleLine = lines == null,
             minLines = lines?.first ?: 1,
             maxLines = lines?.last ?: 1,
-            visualTransformation = if (isSecure) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (isSecure && !(ownEye && shown)) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             modifier = Modifier
@@ -104,7 +121,7 @@ fun MildcrowdTextField(
                             if (error == null) MildcrowdColors.FieldLine else MildcrowdColors.Danger,
                             shape
                         )
-                        .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = if (trailing == null) 14.dp else 2.dp),
+                        .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = if (end == null) 14.dp else 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -113,7 +130,7 @@ fun MildcrowdTextField(
                         }
                         inner()
                     }
-                    trailing?.invoke()
+                    end?.invoke()
                 }
             }
         )
@@ -122,6 +139,18 @@ fun MildcrowdTextField(
         } else if (hint != null) {
             Text(hint, style = MildcrowdType.Caption, color = MildcrowdColors.Muted)
         }
+    }
+}
+
+/** The eye at the end of a password field: shows or hides what was typed. */
+@Composable
+fun PasswordToggle(shown: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onToggle, modifier = modifier) {
+        Icon(
+            if (shown) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+            contentDescription = if (shown) "Passwort verbergen" else "Passwort anzeigen",
+            tint = MildcrowdColors.Ink2
+        )
     }
 }
 
