@@ -69,10 +69,10 @@ fun IssuesScreen(viewModel: IssuesViewModel = hiltViewModel()) {
         viewModel::showResolved,
         viewModel::resolve,
         viewModel::resolveAll,
-        viewModel::dismissMessage,
-        viewModel::dismissError,
-        onFilter = viewModel::filter,
-        onCopy = { issues -> Sharing.copyText(context, "Fehler", viewModel.copied(issues)) }
+        onCopy = { issues -> Sharing.copyText(context, "Fehler", viewModel.copied(issues)) },
+        onDismissMessage = viewModel::dismissMessage,
+        onDismissError = viewModel::dismissError,
+        onFilter = viewModel::filter
     )
 }
 
