@@ -16,7 +16,7 @@
    "reason": "Grobe Beleidigung einer Person.",
    "plaintext": null,
    "check": {
-    "source_label": "Sprachmodell, Mistral, EU",
+    "source_label": "Sprachmodell",
     "checked_at": "2026-10-22T15:49:00.000000Z",
     "checked_text": "Du bist ein Vollidiot",
     "scores": [

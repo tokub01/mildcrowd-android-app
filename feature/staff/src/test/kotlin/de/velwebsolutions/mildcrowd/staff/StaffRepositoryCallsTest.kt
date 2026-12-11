@@ -177,6 +177,8 @@ class StaffRepositoryCallsTest {
         assertEquals("In der Play Console öffnen", issues.data.first().linkLabel)
         repository.issues(withResolved = true, page = 2)
         assertEquals(mapOf("erledigt" to "1", "page" to "2"), transport.lastQuery())
+        repository.issues(withResolved = false, source = "android_app")
+        assertEquals(mapOf("quelle" to "android_app", "page" to "1"), transport.lastQuery())
         assertEquals(12, repository.resolveIssue(12).id)
         assertEquals("2 Einträge erledigt.", repository.resolveAllIssues())
         val push = repository.setModerationPush(false)

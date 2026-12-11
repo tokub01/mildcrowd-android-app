@@ -181,9 +181,9 @@ interface StaffService {
     @GET("staff/admin/system")
     suspend fun system(): DataEnvelope<SystemStatus>
 
-    /** „Fehler und Probleme“, 50 per page, open first; `erledigt=1` adds the resolved ones. */
+    /** „Fehler und Probleme“, 50 per page, open first; `erledigt=1` adds the resolved ones, `quelle` shows one source. */
     @GET("staff/admin/issues")
-    suspend fun issues(@Query("erledigt") resolved: String?, @Query("page") page: Int): IssuePage
+    suspend fun issues(@Query("erledigt") resolved: String?, @Query("quelle") source: String?, @Query("page") page: Int): IssuePage
 
     @POST("staff/admin/issues/{id}/resolve")
     suspend fun resolveIssue(@Path("id") id: Int): DataEnvelope<OperationIssue>

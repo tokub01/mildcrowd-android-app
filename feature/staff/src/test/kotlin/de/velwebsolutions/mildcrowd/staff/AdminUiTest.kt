@@ -1,5 +1,7 @@
 package de.velwebsolutions.mildcrowd.staff
 
+import android.app.Application
+import android.content.ClipboardManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
 import de.velwebsolutions.mildcrowd.core.network.Page
 import de.velwebsolutions.mildcrowd.design.navigation.StaffRoute
 import de.velwebsolutions.mildcrowd.staff.api.AdminDashboard
@@ -67,7 +70,7 @@ class AdminUiTest {
     fun `the statistics browse months and periods and link to the admin pages`() {
         val dashboard = Decoded.dashboard
         repository.dashboard = Result.success(
-            dashboard.copy(revenue = dashboard.revenue.copy(nextMonth = "2026-11"), ai = dashboard.ai.copy(note = "Nur geschätzt."))
+            dashboard.copy(revenue = dashboard.revenue.copy(nextMonth = "2026-11"), ai = dashboard.ai?.copy(note = "Nur geschätzt."))
         )
         val viewModel = AdminDashboardViewModel(repository)
         ui.show { AdminDashboardScreen(viewModel) }
@@ -92,7 +95,7 @@ class AdminUiTest {
         repository.dashboard = Result.success(
             dashboard.copy(
                 members = AdminDashboard.Members(dashboard.members.tiles),
-                ai = AdminDashboard.Ai(dashboard.ai.tiles),
+                ai = AdminDashboard.Ai(requireNotNull(dashboard.ai).tiles),
                 appCrashes = AdminDashboard.AppCrashes()
             )
         )
@@ -435,6 +438,25 @@ class AdminUiTest {
         compose.onNodeWithTag("issues.resolve-all").performScrollTo().performClick()
         compose.waitForIdle()
         assertTrue(repository.calls.contains("resolve all"))
+    }
+
+    @Test
+    fun `an issue is copied to the clipboard, and a long message opens in full`() {
+        val long = "a".repeat(610) + "ENDE"
+        val first = Decoded.issues.data.first().copy(message = long, copyText = "Kopiertext")
+        repository.issues = Result.success(Decoded.issues.copy(data = listOf(first) + Decoded.issues.data.drop(1)))
+        val viewModel = IssuesViewModel(repository)
+        ui.show { IssuesScreen(viewModel) }
+        compose.onNodeWithText("Ganze Meldung zeigen").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(long).assertDoesNotExist()
+        compose.onNodeWithTag("issues.whole.12").performScrollTo().performClick()
+        compose.onNodeWithText(long).performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithTag("issues.copy.12").performScrollTo().performClick()
+        compose.waitForIdle()
+        val clipboard = ApplicationProvider.getApplicationContext<Application>().getSystemService(ClipboardManager::class.java)
+        assertEquals("Kopiertext", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+        assertEquals("In die Zwischenablage kopiert.", viewModel.state.value.message)
     }
 
     @Test

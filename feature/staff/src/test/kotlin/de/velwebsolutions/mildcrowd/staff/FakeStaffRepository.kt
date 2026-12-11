@@ -226,7 +226,8 @@ class FakeStaffRepository : StaffRepository {
         )
     )
 
-    override suspend fun issues(withResolved: Boolean, page: Int) = answer("issues $page $withResolved", issues)
+    override suspend fun issues(withResolved: Boolean, source: String, page: Int) =
+        answer("issues $page $withResolved" + if (source.isEmpty()) "" else " $source", issues)
 
     override suspend fun resolveIssue(id: Int) = answer("resolve $id", issueAction.map { Decoded.issues.data.first { it.id == id } })
 
