@@ -2,11 +2,15 @@ package de.velwebsolutions.mildcrowd.staff
 
 import android.content.ClipboardManager
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import de.velwebsolutions.mildcrowd.core.network.ApiError
 import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedViewModel
@@ -75,6 +79,39 @@ class InterestedStateTest {
         assertEquals("lena.apple@example.tld", viewModel.copied(lena))
         assertEquals("mia@example.tld", viewModel.copied(mia))
     }
+
+    @Test
+    fun `pages on, reports failures and clears its messages`() = runTest {
+        repository.interested = Result.success(Decoded.interested.copy(meta = Decoded.interested.meta.copy(lastPage = 2)))
+        val viewModel = InterestedViewModel(repository)
+        assertTrue(viewModel.state.value.hasMore)
+        viewModel.loadMore()
+        assertEquals("interested 2 test", repository.calls.last())
+        assertEquals("an entry already shown is not shown twice", 2, viewModel.state.value.entries.size)
+
+        repository.interested = FakeStaffRepository.failure()
+        viewModel.loadMore()
+        viewModel.load()
+        assertTrue(viewModel.state.value.error != null)
+        viewModel.dismissError()
+        assertNull(viewModel.state.value.error)
+
+        repository.interested = Result.success(Decoded.interested)
+        viewModel.load()
+        viewModel.loadMore()
+        assertEquals("no next page, no request", "interested 1 test", repository.calls.last())
+        viewModel.copied(Decoded.interested.data.first())
+        viewModel.dismissMessage()
+        assertNull(viewModel.state.value.message)
+
+        viewModel.edit(Decoded.interested.data.first())
+        viewModel.cancelEdit()
+        viewModel.saveEdit()
+        assertNull("nothing to save without an open form", viewModel.state.value.editing)
+        viewModel.edit(Decoded.interested.data.first())
+        viewModel.delete(Decoded.interested.data.first())
+        assertNull("deleting the edited entry closes the form", viewModel.state.value.editing)
+    }
 }
 
 /** „Interessenten“ on screen, with a Roborazzi screenshot. */
@@ -108,8 +145,35 @@ class InterestedUiTest {
         val clipboard = ui.context.getSystemService(ClipboardManager::class.java)
         assertEquals("lena.apple@example.tld", clipboard.primaryClip?.getItemAt(0)?.text.toString())
 
+        compose.onNodeWithText("Play Console").performScrollTo().performClick()
+        assertEquals("https://play.google.com/console/", ui.web.last())
+
+        compose.onNodeWithTag("interested.view").performScrollTo().performClick()
+        compose.onNodeWithText("Unbestätigt (1)").performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("interested 1 unbestaetigt"))
+        compose.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextInput("lena")
+        compose.onAllNodes(hasSetTextAction())[0].performImeAction()
+        compose.onNodeWithTag("interested.search.go").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("interested 1 unbestaetigt lena"))
+
+        compose.onNodeWithTag("interested.invite.7").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.free.7").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.containsAll(listOf("invite 7", "free 7 true")))
+
         compose.onNodeWithTag("interested.edit.7").performScrollTo().performClick()
-        compose.onNodeWithTag("interested.edit.save").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("interested.edit.platform").performScrollTo().performClick()
+        compose.onNodeWithText("Android").performClick()
+        compose.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextClearance()
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("g@gmail.tld")
+        compose.onNodeWithTag("interested.edit.save").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("update interested 7 android g@gmail.tld"))
+        compose.onNodeWithTag("interested.edit.7").performScrollTo().performClick()
+        compose.onNodeWithText("Abbrechen").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.edit.save").assertDoesNotExist()
 
         compose.onNodeWithTag("interested.delete.8").performScrollTo().performClick()
         compose.onNodeWithText("mia@example.tld von der Liste löschen?").assertIsDisplayed()
