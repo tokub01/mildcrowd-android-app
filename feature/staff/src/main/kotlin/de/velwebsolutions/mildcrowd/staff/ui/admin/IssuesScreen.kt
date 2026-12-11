@@ -88,7 +88,7 @@ fun IssuesContent(
     onDismissMessage: () -> Unit = {},
     onDismissError: () -> Unit = {},
     onFilter: suspend (String) -> Unit = {},
-    onCopy: (List<OperationIssue>) -> Unit = {}
+    onCopy: (List<OperationIssue>) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     MildcrowdScreen(
