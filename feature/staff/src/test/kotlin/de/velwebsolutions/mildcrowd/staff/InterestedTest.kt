@@ -1,6 +1,7 @@
 package de.velwebsolutions.mildcrowd.staff
 
 import android.content.ClipboardManager
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -9,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import de.velwebsolutions.mildcrowd.core.network.ApiError
@@ -141,41 +143,41 @@ class InterestedUiTest {
         compose.onNodeWithText("App Store Connect: TestFlight").performScrollTo().performClick()
         assertEquals(listOf("https://appstoreconnect.apple.com/apps/1/testflight/ios"), ui.web)
 
-        compose.onNodeWithTag("interested.copy.7").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.copy.7").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         val clipboard = ui.context.getSystemService(ClipboardManager::class.java)
         assertEquals("lena.apple@example.tld", clipboard.primaryClip?.getItemAt(0)?.text.toString())
 
         compose.onNodeWithText("Play Console").performScrollTo().performClick()
         assertEquals("https://play.google.com/console/", ui.web.last())
 
-        compose.onNodeWithTag("interested.view").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.view").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Unbestätigt (1)").performClick()
         compose.waitForIdle()
         assertTrue(repository.calls.contains("interested 1 unbestaetigt"))
         compose.onAllNodes(hasSetTextAction())[0].performScrollTo().performTextInput("lena")
         compose.onAllNodes(hasSetTextAction())[0].performImeAction()
-        compose.onNodeWithTag("interested.search.go").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.search.go").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertTrue(repository.calls.contains("interested 1 unbestaetigt lena"))
 
-        compose.onNodeWithTag("interested.invite.7").performScrollTo().performClick()
-        compose.onNodeWithTag("interested.free.7").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.invite.7").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("interested.free.7").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertTrue(repository.calls.containsAll(listOf("invite 7", "free 7 true")))
 
-        compose.onNodeWithTag("interested.edit.7").performScrollTo().performClick()
-        compose.onNodeWithTag("interested.edit.platform").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.edit.7").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("interested.edit.platform").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Android").performClick()
         compose.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextClearance()
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("g@gmail.tld")
-        compose.onNodeWithTag("interested.edit.save").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.edit.save").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertTrue(repository.calls.contains("update interested 7 android g@gmail.tld"))
-        compose.onNodeWithTag("interested.edit.7").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.edit.7").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("Abbrechen").performScrollTo().performClick()
         compose.onNodeWithTag("interested.edit.save").assertDoesNotExist()
 
-        compose.onNodeWithTag("interested.delete.8").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.delete.8").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithText("mia@example.tld von der Liste löschen?").assertIsDisplayed()
         compose.onNodeWithTag("interested.delete.confirm").performClick()
         compose.waitForIdle()
