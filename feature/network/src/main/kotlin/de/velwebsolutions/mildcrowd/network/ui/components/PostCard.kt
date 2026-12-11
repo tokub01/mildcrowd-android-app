@@ -697,7 +697,7 @@ fun ImageGrid(images: List<Post.Image>, key: Int) {
                                 .clip(shape)
                                 .background(MildcrowdColors.Dune)
                                 .clickable(onClickLabel = "Bild vergrößern", role = Role.Image) { viewing = image }
-                                .semantics { contentDescription = image.alt }
+                                .semantics { contentDescription = image.spokenDescription }
                         ) {
                             AuthorizedImage(
                                 image.url,
@@ -731,7 +731,7 @@ private fun CoveredImage(image: Post.Image, modifier: Modifier, reveal: () -> Un
             "Bild anzeigen",
             onClick = reveal,
             fullWidth = false,
-            modifier = Modifier.semantics { contentDescription = "Bild anzeigen: ${image.alt}" }
+            modifier = Modifier.semantics { contentDescription = "Bild anzeigen: ${image.spokenDescription}" }
         )
         UnderlinedLink(
             "Einstellung ändern",

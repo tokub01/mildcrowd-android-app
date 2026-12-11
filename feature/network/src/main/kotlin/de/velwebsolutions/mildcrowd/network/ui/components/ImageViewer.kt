@@ -129,7 +129,7 @@ private fun ZoomableImage(image: Post.Image) {
     ) {
         AuthorizedImage(
             image.url,
-            contentDescription = image.alt,
+            contentDescription = image.spokenDescription,
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .fillMaxSize()
