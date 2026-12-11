@@ -12,6 +12,9 @@ import de.velwebsolutions.mildcrowd.staff.api.CaseSummary
 import de.velwebsolutions.mildcrowd.staff.api.ComplaintDetail
 import de.velwebsolutions.mildcrowd.staff.api.DataBreach
 import de.velwebsolutions.mildcrowd.staff.api.IdeaStatusInput
+import de.velwebsolutions.mildcrowd.staff.api.InterestedEntry
+import de.velwebsolutions.mildcrowd.staff.api.InterestedInput
+import de.velwebsolutions.mildcrowd.staff.api.InterestedPage
 import de.velwebsolutions.mildcrowd.staff.api.IssuePage
 import de.velwebsolutions.mildcrowd.staff.api.ModerationCaseDetail
 import de.velwebsolutions.mildcrowd.staff.api.ModerationOverview
@@ -51,6 +54,7 @@ object Decoded {
     val breaches get() = plain(Fixtures.breaches, BreachRegister.serializer())
     val system get() = data(Fixtures.system, SystemStatus.serializer())
     val issues get() = plain(Fixtures.issues, IssuePage.serializer())
+    val interested get() = plain(Fixtures.interested, InterestedPage.serializer())
 }
 
 /**
@@ -87,6 +91,8 @@ class FakeStaffRepository : StaffRepository {
     var push: Result<Confirmed<PushSetting>>? = null
     var issues: Result<IssuePage> = Result.success(Decoded.issues)
     var issueAction: Result<String> = Result.success("1 Eintrag erledigt.")
+    var interested: Result<InterestedPage> = Result.success(Decoded.interested)
+    var interestedAction: Result<InterestedEntry> = Result.success(Decoded.interested.data.first())
 
     private fun <T> answer(call: String, result: Result<T>): T {
         calls += call
@@ -232,6 +238,18 @@ class FakeStaffRepository : StaffRepository {
     override suspend fun resolveIssue(id: Int) = answer("resolve $id", issueAction.map { Decoded.issues.data.first { it.id == id } })
 
     override suspend fun resolveAllIssues() = answer("resolve all", issueAction)
+
+    override suspend fun interested(view: String, search: String, page: Int) =
+        answer("interested $page $view" + if (search.isEmpty()) "" else " $search", interested)
+
+    override suspend fun updateInterested(id: Int, input: InterestedInput) =
+        answer("update interested $id ${input.platform} ${input.storeEmail}", interestedAction)
+
+    override suspend fun inviteInterested(id: Int) = answer("invite $id", interestedAction)
+
+    override suspend fun setInterestedFree(id: Int, free: Boolean) = answer("free $id $free", interestedAction)
+
+    override suspend fun deleteInterested(id: Int) = answer("delete interested $id", interestedAction.map { "gelöscht" })
 
     companion object {
         /** A server error as the API client reports it. */

@@ -1,0 +1,120 @@
+package de.velwebsolutions.mildcrowd.staff
+
+import android.content.ClipboardManager
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import de.velwebsolutions.mildcrowd.core.network.ApiError
+import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedScreen
+import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedViewModel
+import de.velwebsolutions.mildcrowd.testing.MainDispatcherRule
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** „Interessenten“ (web: Admin → Interessenten): the view model on a fake repository. */
+class InterestedStateTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val repository = FakeStaffRepository()
+
+    @Test
+    fun `loads a view, searches, edits with field errors, unlocks, frees and deletes`() = runTest {
+        val viewModel = InterestedViewModel(repository)
+        assertEquals("interested 1 test", repository.calls.last())
+        assertEquals(2, viewModel.state.value.entries.size)
+
+        viewModel.select("unbestaetigt")
+        assertEquals("interested 1 unbestaetigt", repository.calls.last())
+        viewModel.search("mia")
+        viewModel.load()
+        assertEquals("interested 1 unbestaetigt mia", repository.calls.last())
+
+        val (lena, mia) = Decoded.interested.data
+        viewModel.edit(mia)
+        assertEquals(8, viewModel.state.value.editing)
+        viewModel.editPlatform("android")
+        viewModel.editStore(" mia@gmail.tld ")
+        repository.interestedAction = FakeStaffRepository.invalid("store_email" to "Bitte gib eine gültige Store-Adresse ein.")
+        viewModel.saveEdit()
+        assertEquals("Bitte gib eine gültige Store-Adresse ein.", viewModel.state.value.fieldErrors["store_email"])
+        assertEquals("the form stays open", 8, viewModel.state.value.editing)
+
+        repository.interestedAction = Result.success(lena)
+        viewModel.saveEdit()
+        assertTrue(repository.calls.contains("update interested 8 android mia@gmail.tld"))
+        assertNull(viewModel.state.value.editing)
+
+        viewModel.invite(lena)
+        assertEquals(
+            "lena@example.tld ist freigeschaltet; die E-Mail mit dem Weg zur Testversion ist unterwegs.",
+            viewModel.state.value.message
+        )
+        viewModel.toggleFree(mia)
+        assertTrue(repository.calls.contains("free 8 false"))
+        assertEquals("mia@example.tld hat keinen kostenlosen Zugang mehr.", viewModel.state.value.message)
+        viewModel.delete(mia)
+        assertTrue(repository.calls.contains("delete interested 8"))
+
+        val refusal = "Nur bestätigte Anmeldungen können eingeladen werden."
+        repository.interestedAction = Result.failure(ApiError.Validation(refusal, emptyMap()))
+        viewModel.invite(mia)
+        assertEquals(refusal, viewModel.state.value.error)
+
+        assertEquals("lena.apple@example.tld", viewModel.copied(lena))
+        assertEquals("mia@example.tld", viewModel.copied(mia))
+    }
+}
+
+/** „Interessenten“ on screen, with a Roborazzi screenshot. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xxhdpi")
+class InterestedUiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val ui = StaffUiHarness(compose)
+    private val repository = FakeStaffRepository()
+
+    @Test
+    fun `shows everyone with their state, copies the store address and asks before deleting`() {
+        val viewModel = InterestedViewModel(repository)
+        ui.show { InterestedScreen(viewModel) }
+        compose.onNodeWithText("lena@example.tld").assertIsDisplayed()
+        compose.onNodeWithText("Testet: iPhone").assertIsDisplayed()
+        compose.onNodeWithText("Freischalten geht erst, wenn die Person ihre Adresse bestätigt hat.")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithTag("interested.invite.7").assertExists()
+        compose.onNodeWithTag("interested.invite.8").assertDoesNotExist()
+        ui.shot("interested")
+
+        compose.onNodeWithText("App Store Connect: TestFlight").performClick()
+        assertEquals(listOf("https://appstoreconnect.apple.com/apps/1/testflight/ios"), ui.web)
+
+        compose.onNodeWithTag("interested.copy.7").performScrollTo().performClick()
+        val clipboard = ui.context.getSystemService(ClipboardManager::class.java)
+        assertEquals("lena.apple@example.tld", clipboard.primaryClip?.getItemAt(0)?.text.toString())
+
+        compose.onNodeWithTag("interested.edit.7").performScrollTo().performClick()
+        compose.onNodeWithTag("interested.edit.save").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithTag("interested.delete.8").performScrollTo().performClick()
+        compose.onNodeWithText("mia@example.tld von der Liste löschen?").assertIsDisplayed()
+        compose.onNodeWithTag("interested.delete.confirm").performClick()
+        compose.waitForIdle()
+        assertTrue(repository.calls.contains("delete interested 8"))
+    }
+}

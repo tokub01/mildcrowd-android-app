@@ -12,7 +12,11 @@ import de.velwebsolutions.mildcrowd.staff.api.ComplaintDetail
 import de.velwebsolutions.mildcrowd.staff.api.ComplaintReview
 import de.velwebsolutions.mildcrowd.staff.api.DataBreach
 import de.velwebsolutions.mildcrowd.staff.api.EnabledBody
+import de.velwebsolutions.mildcrowd.staff.api.FreeAccessInput
 import de.velwebsolutions.mildcrowd.staff.api.IdeaStatusInput
+import de.velwebsolutions.mildcrowd.staff.api.InterestedEntry
+import de.velwebsolutions.mildcrowd.staff.api.InterestedInput
+import de.velwebsolutions.mildcrowd.staff.api.InterestedPage
 import de.velwebsolutions.mildcrowd.staff.api.IssuePage
 import de.velwebsolutions.mildcrowd.staff.api.ModerationCaseDetail
 import de.velwebsolutions.mildcrowd.staff.api.ModerationOverview
@@ -137,6 +141,21 @@ interface StaffRepository {
 
     /** Marks every open issue done; answers with the server's confirmation. */
     suspend fun resolveAllIssues(): String
+
+    /** „Interessenten“: one view of the start list, optionally searched by address or store account. */
+    suspend fun interested(view: String, search: String = "", page: Int = 1): InterestedPage
+
+    /** „Bearbeiten“: app and store account; 422 with field errors `platform` and `store_email`. */
+    suspend fun updateInterested(id: Int, input: InterestedInput): InterestedEntry
+
+    /** „Freischalten“: mails how to get the test version; 422 with the German reason when it is not allowed. */
+    suspend fun inviteInterested(id: Int): InterestedEntry
+
+    /** „Kostenlos freischalten“ or „Kostenlos beenden“ for the entry's address. */
+    suspend fun setInterestedFree(id: Int, free: Boolean): InterestedEntry
+
+    /** „Löschen“: removes the entry from the start list; answers with the server's confirmation. */
+    suspend fun deleteInterested(id: Int): String
 }
 
 class DefaultStaffRepository @Inject constructor(private val client: ApiClient) : StaffRepository {
@@ -152,6 +171,17 @@ class DefaultStaffRepository @Inject constructor(private val client: ApiClient) 
     override suspend fun resolveIssue(id: Int) = service.resolveIssue(id).data
 
     override suspend fun resolveAllIssues() = service.resolveAllIssues().message
+
+    override suspend fun interested(view: String, search: String, page: Int) =
+        service.interested(view, search.trim().takeIf { it.isNotEmpty() }, page)
+
+    override suspend fun updateInterested(id: Int, input: InterestedInput) = service.updateInterested(id, input).data
+
+    override suspend fun inviteInterested(id: Int) = service.inviteInterested(id).data
+
+    override suspend fun setInterestedFree(id: Int, free: Boolean) = service.setInterestedFree(id, FreeAccessInput(free)).data
+
+    override suspend fun deleteInterested(id: Int) = service.deleteInterested(id).message
 
     override suspend fun cases(filter: QueueFilter, page: Int) = service.cases(
         status = filter.status,

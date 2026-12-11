@@ -9,6 +9,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -190,4 +191,20 @@ interface StaffService {
 
     @POST("staff/admin/issues/resolve-all")
     suspend fun resolveAllIssues(): MessageResponse
+
+    /** „Interessenten“, 50 per page: one view (`ansicht`) of the start list, `suche` by address or store account. */
+    @GET("staff/admin/interested")
+    suspend fun interested(@Query("ansicht") view: String, @Query("suche") search: String?, @Query("page") page: Int): InterestedPage
+
+    @PATCH("staff/admin/interested/{id}")
+    suspend fun updateInterested(@Path("id") id: Int, @Body input: InterestedInput): DataEnvelope<InterestedEntry>
+
+    @POST("staff/admin/interested/{id}/invite")
+    suspend fun inviteInterested(@Path("id") id: Int): DataEnvelope<InterestedEntry>
+
+    @POST("staff/admin/interested/{id}/free")
+    suspend fun setInterestedFree(@Path("id") id: Int, @Body input: FreeAccessInput): DataEnvelope<InterestedEntry>
+
+    @DELETE("staff/admin/interested/{id}")
+    suspend fun deleteInterested(@Path("id") id: Int): MessageResponse
 }
