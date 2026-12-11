@@ -122,6 +122,9 @@ data class Post(
         val covered: Boolean = false
     ) {
         val aspectRatio: Float get() = maxOf(width, 1).toFloat() / maxOf(height, 1).toFloat()
+
+        /** What TalkBack says for the image: its description, or a plain note when there is none (like web and iOS). */
+        val spokenDescription: String get() = alt.ifBlank { "Bild ohne Beschreibung" }
     }
 
     @Serializable
