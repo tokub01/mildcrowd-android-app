@@ -1,5 +1,6 @@
 package de.velwebsolutions.mildcrowd.design.components
 
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,16 +31,20 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -101,7 +106,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, tone: PillTone = PillTone.
 /**
  * The confirmation of the last action and the last error as a Material snackbar at the bottom of the screen (the web's
  * `x-mildcrowd.status`, a toast on iOS): always in view whatever was tapped, announced by TalkBack, with a haptic, gone after
- * a few seconds (an error after 8, a confirmation after 5) or when closed. An error and a confirmation queue one after
+ * a few seconds (an error after 8 – while TalkBack runs only when closed –, a confirmation after 5) or when closed. An error and a confirmation queue one after
  * the other; each gets its seconds from the moment it is in view, so one that waited behind the other is shown in full.
  * Setting a text shows it; the snackbar calls the dismiss callback to set it back to null.
  */
@@ -131,13 +136,16 @@ fun BoxScope.StatusToast(
     }
     // The snackbar in view: its haptic, and its seconds counted from now – not from when its text was set.
     val shown = host.currentSnackbarData
+    val screenReader = rememberScreenReaderRunning()
     LaunchedEffect(shown) {
         if (shown != null) {
-            val visuals = shown.visuals as StatusVisuals
-            haptics.performHapticFeedback(visuals.haptic)
-            delay(visuals.shownMillis)
-            shown.dismiss()
+            haptics.performHapticFeedback((shown.visuals as StatusVisuals).haptic)
         }
+    }
+    LaunchedEffect(shown, screenReader) {
+        val lifetime = (shown?.visuals as? StatusVisuals)?.shownMillis(screenReader) ?: return@LaunchedEffect
+        delay(lifetime)
+        shown.dismiss()
     }
     SnackbarHost(
         host,
@@ -153,7 +161,7 @@ fun BoxScope.StatusToast(
             contentColor = if (isError) MildcrowdColors.Paper else MildcrowdColors.OnNight,
             dismissAction = {
                 IconButton(onClick = { data.dismiss() }) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Schließen")
+                    Icon(Icons.Outlined.Close, contentDescription = if (isError) "Fehlermeldung schließen" else "Schließen")
                 }
             }
         ) {
@@ -167,8 +175,28 @@ private class StatusVisuals(override val message: String, val isError: Boolean) 
     override val withDismissAction: Boolean = true
     override val duration: SnackbarDuration = SnackbarDuration.Indefinite
 
-    /** How long it stays in view once it is shown: an error longer, so it can be read. */
-    val shownMillis: Long = if (isError) 8_000 else 5_000
-
     val haptic: HapticFeedbackType = if (isError) HapticFeedbackType.Reject else HapticFeedbackType.Confirm
+
+    /**
+     * How long it stays in view once it is shown: an error longer, so it can be read – and while TalkBack runs, an error
+     * stays until it is closed (null), because someone listening may need longer than 8 seconds to reach it (like iOS).
+     */
+    fun shownMillis(screenReader: Boolean): Long? = when {
+        isError && screenReader -> null
+        isError -> 8_000
+        else -> 5_000
+    }
+}
+
+/** Whether TalkBack (touch exploration) is on, updated when it is switched on or off while the screen is open. */
+@Composable
+private fun rememberScreenReaderRunning(): Boolean {
+    val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java) ?: return false
+    var running by remember { mutableStateOf(manager.isTouchExplorationEnabled) }
+    DisposableEffect(manager) {
+        val listener = AccessibilityManager.TouchExplorationStateChangeListener { running = it }
+        manager.addTouchExplorationStateChangeListener(listener)
+        onDispose { manager.removeTouchExplorationStateChangeListener(listener) }
+    }
+    return running
 }

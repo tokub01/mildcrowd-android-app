@@ -3,6 +3,8 @@ package de.velwebsolutions.mildcrowd.design
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,6 +74,7 @@ import de.velwebsolutions.mildcrowd.design.components.SettingToggle
 import de.velwebsolutions.mildcrowd.design.components.SideCard
 import de.velwebsolutions.mildcrowd.design.components.SkeletonLayout
 import de.velwebsolutions.mildcrowd.design.components.SkeletonView
+import de.velwebsolutions.mildcrowd.design.components.StatusToast
 import de.velwebsolutions.mildcrowd.design.components.SupportContacts
 import de.velwebsolutions.mildcrowd.design.components.TierLoadableView
 import de.velwebsolutions.mildcrowd.design.components.TierLockedView
@@ -340,6 +343,27 @@ class ComponentsTest {
         compose.mainClock.advanceTimeBy(5_000)
         compose.waitForIdle()
         assertEquals(null, message)
+    }
+
+    @Test
+    fun `while TalkBack runs an error stays until it is closed with its button`() {
+        val accessibility = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
+        shadowOf(accessibility).setTouchExplorationEnabled(true)
+        var error by mutableStateOf<String?>("Keine Verbindung.")
+        compose.setContent {
+            MildcrowdTheme {
+                Box(Modifier.fillMaxSize()) {
+                    StatusToast(message = null, error = error, onDismissMessage = {}, onDismissError = { error = null })
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(30_000)
+        compose.waitForIdle()
+        assertEquals("Keine Verbindung.", error)
+        compose.onNodeWithTag("status.error").assertExists()
+        compose.onNodeWithContentDescription("Fehlermeldung schließen").performClick()
+        compose.waitForIdle()
+        assertNull(error)
     }
 
     /** Without a browser named, Android would hand a page of the app's own App Links straight back to the app. */
