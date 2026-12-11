@@ -22,7 +22,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -174,7 +173,9 @@ class ScreenBranchesTest {
 
     private fun waitFor(condition: () -> Boolean) = compose.settle(condition = condition)
 
-    private fun closeToast() = compose.onAllNodesWithContentDescription("Schließen").onFirst().performClick()
+    /** Closes the snackbar in view: a confirmation ("Schließen") or an error ("Fehlermeldung schließen"). */
+    private fun closeToast() = compose.onAllNodes(hasContentDescription("Schließen") or hasContentDescription("Fehlermeldung schließen"))
+        .onFirst().performClick()
 
     private fun <T> data(serializer: KSerializer<T>, json: String): T =
         MildcrowdJson.snake.decodeFromString(DataEnvelope.serializer(serializer), json).data

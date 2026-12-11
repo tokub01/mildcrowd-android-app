@@ -153,13 +153,13 @@ class PasswordlessSignInHiltTest : DeviceScreenTest() {
         passkeys.failure = PasskeyFailure.Cancelled()
         compose.onNodeWithTag("signin.passkey").tap()
         waitForText("Die Anmeldung mit Passkey wurde abgebrochen.")
-        compose.onNodeWithContentDescription("Schließen").press()
+        compose.onNodeWithContentDescription("Fehlermeldung schließen").press()
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("status.error")).fetchSemanticsNodes().isEmpty() }
         passkeys.failure = PasskeyFailure.NoPasskey()
         compose.onNodeWithTag("signin.passkey").tap()
         waitForText("Auf diesem Gerät ist kein Passkey für Mildcrowd gespeichert.", substring = true)
         screenShot("signin-passkey-missing")
-        compose.onNodeWithContentDescription("Schließen").press()
+        compose.onNodeWithContentDescription("Fehlermeldung schließen").press()
         compose.waitUntil(15_000) { compose.onAllNodes(hasTestTag("status.error")).fetchSemanticsNodes().isEmpty() }
         passkeys.failure = null
         stub("POST", "auth/passkey", """{"token":"pk","data":${Fixtures.ME}}""")
