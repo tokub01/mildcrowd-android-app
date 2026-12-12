@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Euro
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.GppMaybe
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.ManageAccounts
@@ -133,6 +134,7 @@ enum class StaffArea(val key: String, val title: String, val icon: ImageVector, 
     Suspensions("suspensions", "Sperren", Icons.Outlined.Lock, StaffRoute.Suspensions),
     Roles("roles", "Rollen", Icons.Outlined.ManageAccounts, StaffRoute.Roles),
     Admin("admin", "Statistik", Icons.Outlined.BarChart, StaffRoute.AdminDashboard),
+    Interested("interested", "Interessenten", Icons.Outlined.Groups, StaffRoute.AdminInterested),
     Ideas("ideas", "Ideen", Icons.Outlined.Lightbulb, StaffRoute.AdminIdeas),
     Payments("payments", "Zahlungen", Icons.Outlined.Euro, StaffRoute.AdminPayments),
     Breaches("breaches", "Datenpannen", Icons.Outlined.GppMaybe, StaffRoute.AdminBreaches),
@@ -142,7 +144,7 @@ enum class StaffArea(val key: String, val title: String, val icon: ImageVector, 
 
     companion object {
         /** The admin pages, listed on the moderation start page and on the statistics. */
-        val adminPages = listOf(Ideas, Payments, Breaches, Issues, System)
+        val adminPages = listOf(Interested, Ideas, Payments, Breaches, Issues, System)
     }
 }
 

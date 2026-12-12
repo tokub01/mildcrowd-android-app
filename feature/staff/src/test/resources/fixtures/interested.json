@@ -1,0 +1,15 @@
+{
+ "data": [
+  {"id": 7, "email": "lena@example.tld", "tester": true, "platform": "ios", "platform_label": "iPhone",
+   "store_email": "lena.apple@example.tld", "group": null, "created_at": "2026-12-08T09:00:00.000000Z",
+   "confirmed_at": "2026-12-08T09:05:00.000000Z", "invited_at": null, "free": false, "username": null, "can_invite": true},
+  {"id": 8, "email": "mia@example.tld", "tester": false, "platform": null, "platform_label": null,
+   "store_email": null, "group": "Lauftreff Nord", "created_at": "2026-12-09T09:00:00.000000Z",
+   "confirmed_at": null, "invited_at": null, "free": true, "username": "mia", "can_invite": false}
+ ],
+ "links": {"first": "x?page=1", "last": "x?page=1", "prev": null, "next": null},
+ "meta": {"current_page": 1, "last_page": 1, "per_page": 50, "total": 2,
+  "views": [{"value": "test", "label": "Möchten testen", "count": 1}, {"value": "eingeladen", "label": "Eingeladen", "count": 0},
+            {"value": "unbestaetigt", "label": "Unbestätigt", "count": 1}],
+  "testflight_url": "https://appstoreconnect.apple.com/apps/1/testflight/ios", "play_console_url": "https://play.google.com/console/"}
+}
