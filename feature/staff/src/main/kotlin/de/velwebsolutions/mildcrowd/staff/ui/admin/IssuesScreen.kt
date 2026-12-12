@@ -182,13 +182,14 @@ private fun IssueRow(issue: OperationIssue, onCopy: () -> Unit, onResolve: suspe
     val open = issue.resolvedAt == null
     var wholeMessage by rememberSaveable(issue.id) { mutableStateOf(false) }
     Column(Modifier.testTag("issues.item.${issue.id}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val stateLabel = if (open) "Offen" else "Erledigt"
         Text(
             "${if (open) "✕" else "✓"} ${issue.title}",
             style = MildcrowdType.BodyBold,
             color = if (open) MildcrowdColors.Danger else MildcrowdColors.Ink2,
             modifier = Modifier.semantics {
                 heading()
-                contentDescription = "${if (open) "Offen" else "Erledigt"}: ${issue.title}"
+                contentDescription = "$stateLabel: ${issue.title}"
             }
         )
         Text(
