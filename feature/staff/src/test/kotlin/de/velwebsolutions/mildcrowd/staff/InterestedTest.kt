@@ -150,7 +150,7 @@ class InterestedUiTest {
         compose.onNodeWithText("Play Console").performScrollTo().performClick()
         assertEquals("https://play.google.com/console/", ui.web.last())
 
-        compose.onNodeWithTag("interested.view").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("interested.view").performScrollTo().performClick()
         compose.onNodeWithText("Unbestätigt (1)").performClick()
         compose.waitForIdle()
         assertTrue(repository.calls.contains("interested 1 unbestaetigt"))
@@ -166,7 +166,7 @@ class InterestedUiTest {
         assertTrue(repository.calls.containsAll(listOf("invite 7", "free 7 true")))
 
         compose.onNodeWithTag("interested.edit.7").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithTag("interested.edit.platform").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("interested.edit.platform").performScrollTo().performClick()
         compose.onNodeWithText("Android").performClick()
         compose.onAllNodes(hasSetTextAction())[1].performScrollTo().performTextClearance()
         compose.onAllNodes(hasSetTextAction())[1].performTextInput("g@gmail.tld")
