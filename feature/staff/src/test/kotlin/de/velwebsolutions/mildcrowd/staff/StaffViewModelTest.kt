@@ -71,7 +71,9 @@ class StaffViewModelTest {
         assertTrue("the queue reloads once typing pauses", transport.requests.none { it.request.url.queryParameter("suche") == "tropfen" })
         viewModel.reloadQueue()
         assertEquals(viewModel.state.value.filter, viewModel.state.value.loadedFilter)
-        val sent = transport.lastQuery()
+        // The view model's own first load may answer last, so the search is read from its own request.
+        val url = transport.requests.last { it.request.url.queryParameter("suche") == "tropfen" }.request.url
+        val sent = url.queryParameterNames.associateWith { url.queryParameter(it).orEmpty() }
         assertEquals("urgent", sent["prioritaet"])
         assertEquals("1", sent["meine"])
         assertEquals("tropfen", sent["suche"])
