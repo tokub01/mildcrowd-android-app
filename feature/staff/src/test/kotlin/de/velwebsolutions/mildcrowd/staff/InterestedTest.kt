@@ -151,6 +151,11 @@ class InterestedStateTest {
         val entryJson = MildcrowdJson.snake.encodeToString(InterestedEntry.serializer(), entry)
         assertEquals(entry, MildcrowdJson.snake.decodeFromString(InterestedEntry.serializer(), entryJson))
         val view = Decoded.interested.meta.views.first()
+        val bare = InterestedEntry(id = 1, email = "neu@example.tld")
+        assertEquals("neu@example.tld", bare.addressToCopy)
+        assertTrue(!bare.tester && !bare.free && !bare.canInvite)
+        assertEquals(0, InterestedFilter("alle", "Alle").count)
+        assertEquals(3, InterestedFilter("alle", "Alle", 3).count)
         val viewJson = MildcrowdJson.snake.encodeToString(InterestedFilter.serializer(), view)
         assertEquals(view, MildcrowdJson.snake.decodeFromString(InterestedFilter.serializer(), viewJson))
     }
