@@ -455,6 +455,9 @@ class AdminUiTest {
         compose.onNodeWithText(long).assertDoesNotExist()
         compose.onNodeWithTag("issues.whole.12").performScrollTo().performClick()
         compose.onNodeWithText(long).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Gekürzt zeigen").performScrollTo().performClick()
+        compose.onNodeWithText(long).assertDoesNotExist()
+        compose.onNodeWithTag("issues.whole.12").performScrollTo().performClick()
 
         compose.onNodeWithTag("issues.copy.12").performScrollTo().performClick()
         compose.waitForIdle()
