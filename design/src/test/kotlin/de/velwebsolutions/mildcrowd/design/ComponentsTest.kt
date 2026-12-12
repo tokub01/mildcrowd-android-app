@@ -188,6 +188,10 @@ class ComponentsTest {
         assertEquals("Mira", text)
         assertEquals(true, on)
         compose.onNodeWithText("Zu kurz.").assertExists()
+        compose.onNodeWithContentDescription("Passwort anzeigen").performClick()
+        compose.onNodeWithContentDescription("Passwort verbergen").assertExists()
+        compose.onNodeWithContentDescription("Passwort verbergen").performClick()
+        compose.onNodeWithContentDescription("Passwort anzeigen").assertExists()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/design-forms.png")
     }
 
