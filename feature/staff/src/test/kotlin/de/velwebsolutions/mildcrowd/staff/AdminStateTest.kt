@@ -318,4 +318,12 @@ class AdminStateTest {
         assertEquals("05.12.", StaffDate.isoDay("2026-12-05"))
         assertEquals("heute", StaffDate.isoDay("heute"))
     }
+
+    @Test
+    fun `a built copy text adds the link, and leaves out what an issue does not have`() {
+        val error = Decoded.issues.data.last().copy(url = "https://mildcrowd.tld/x")
+        assertTrue(error.textToCopy.endsWith("Aufruf: GET /app\nLink: https://mildcrowd.tld/x"))
+        val bare = error.copy(environment = null, message = null, location = null, path = null, url = null)
+        assertEquals("RuntimeException\nServer · Fehler · 1×", bare.textToCopy)
+    }
 }

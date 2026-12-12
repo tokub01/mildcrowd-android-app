@@ -59,7 +59,7 @@ object Sharing {
 
     /** Puts a text on the clipboard, e.g. an error on „Fehler“ („Kopieren“). */
     fun copyText(context: Context, label: String, text: String) {
-        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, text))
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
     }
 
     private fun start(context: Context, intent: Intent) {
