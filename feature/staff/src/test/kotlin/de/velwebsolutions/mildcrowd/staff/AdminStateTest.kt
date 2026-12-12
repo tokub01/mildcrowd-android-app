@@ -283,6 +283,33 @@ class AdminStateTest {
     }
 
     @Test
+    fun `the issues filter by source and hand over the text to copy`() = runTest {
+        val viewModel = IssuesViewModel(repository)
+        viewModel.filter("ios_app")
+        assertEquals("issues 1 false ios_app", repository.calls.last())
+        assertEquals("ios_app", viewModel.state.value.source)
+        viewModel.loadMore()
+        assertEquals("the next page keeps the source", "issues 2 false ios_app", repository.calls.last())
+
+        val issues = Decoded.issues.data
+        assertEquals(issues.first().textToCopy, viewModel.copied(issues.take(1)))
+        assertEquals("In die Zwischenablage kopiert.", viewModel.state.value.message)
+        assertEquals(issues.joinToString("\n\n――――――――\n\n") { it.textToCopy }, viewModel.copied(issues))
+        assertEquals("2 Einträge in die Zwischenablage kopiert.", viewModel.state.value.message)
+    }
+
+    @Test
+    fun `an issue copies the server's text, or the same lines built here for an older server`() {
+        val error = Decoded.issues.data.last()
+        assertEquals(
+            "RuntimeException\nServer · Fehler · production · 1×\n\nKaputt\n\n" +
+                "Ort: app/Http/Controllers/FeedController.php:42\nAufruf: GET /app",
+            error.textToCopy
+        )
+        assertEquals("vom Server", error.copy(copyText = "vom Server").textToCopy)
+    }
+
+    @Test
     fun `a single page of issues asks for no further one, and an odd crash day stays as sent`() = runTest {
         repository.issues = Result.success(Decoded.issues.copy(meta = Decoded.issues.meta.copy(currentPage = 1, lastPage = 1)))
         val viewModel = IssuesViewModel(repository)
@@ -290,5 +317,13 @@ class AdminStateTest {
         assertFalse(repository.calls.any { it.startsWith("issues 2") })
         assertEquals("05.12.", StaffDate.isoDay("2026-12-05"))
         assertEquals("heute", StaffDate.isoDay("heute"))
+    }
+
+    @Test
+    fun `a built copy text adds the link, and leaves out what an issue does not have`() {
+        val error = Decoded.issues.data.last().copy(url = "https://mildcrowd.tld/x")
+        assertTrue(error.textToCopy.endsWith("Aufruf: GET /app\nLink: https://mildcrowd.tld/x"))
+        val bare = error.copy(environment = null, message = null, location = null, path = null, url = null)
+        assertEquals("RuntimeException\nServer · Fehler · 1×", bare.textToCopy)
     }
 }

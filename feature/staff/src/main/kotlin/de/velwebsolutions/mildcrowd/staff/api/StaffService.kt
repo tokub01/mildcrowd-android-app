@@ -9,6 +9,7 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -181,13 +182,29 @@ interface StaffService {
     @GET("staff/admin/system")
     suspend fun system(): DataEnvelope<SystemStatus>
 
-    /** „Fehler und Probleme“, 50 per page, open first; `erledigt=1` adds the resolved ones. */
+    /** „Fehler und Probleme“, 50 per page, open first; `erledigt=1` adds the resolved ones, `quelle` shows one source. */
     @GET("staff/admin/issues")
-    suspend fun issues(@Query("erledigt") resolved: String?, @Query("page") page: Int): IssuePage
+    suspend fun issues(@Query("erledigt") resolved: String?, @Query("quelle") source: String?, @Query("page") page: Int): IssuePage
 
     @POST("staff/admin/issues/{id}/resolve")
     suspend fun resolveIssue(@Path("id") id: Int): DataEnvelope<OperationIssue>
 
     @POST("staff/admin/issues/resolve-all")
     suspend fun resolveAllIssues(): MessageResponse
+
+    /** „Interessenten“, 50 per page: one view (`ansicht`) of the start list, `suche` by address or store account. */
+    @GET("staff/admin/interested")
+    suspend fun interested(@Query("ansicht") view: String, @Query("suche") search: String?, @Query("page") page: Int): InterestedPage
+
+    @PATCH("staff/admin/interested/{id}")
+    suspend fun updateInterested(@Path("id") id: Int, @Body input: InterestedInput): DataEnvelope<InterestedEntry>
+
+    @POST("staff/admin/interested/{id}/invite")
+    suspend fun inviteInterested(@Path("id") id: Int): DataEnvelope<InterestedEntry>
+
+    @POST("staff/admin/interested/{id}/free")
+    suspend fun setInterestedFree(@Path("id") id: Int, @Body input: FreeAccessInput): DataEnvelope<InterestedEntry>
+
+    @DELETE("staff/admin/interested/{id}")
+    suspend fun deleteInterested(@Path("id") id: Int): MessageResponse
 }

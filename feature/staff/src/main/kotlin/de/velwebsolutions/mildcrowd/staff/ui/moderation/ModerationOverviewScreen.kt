@@ -132,7 +132,7 @@ private fun mutedLead(lead: String, value: String) = buildAnnotatedString {
     withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = MildcrowdColors.Ink)) { append(value) }
 }
 
-/** The six figure cards; each opens the queue with the matching filter like the web's links. */
+/** The seven figure cards; each opens the queue with the matching filter like the web's links. */
 @Composable
 private fun FigureGrid(figures: ModerationOverview.Figures, onFilter: (QueueFilter) -> Unit) {
     data class Card(val label: String, val value: Int, val hint: String, val filter: QueueFilter, val highlight: Boolean)
@@ -140,6 +140,13 @@ private fun FigureGrid(figures: ModerationOverview.Figures, onFilter: (QueueFilt
         Card("Aktive Fälle", figures.active, "offen, in Prüfung oder mit Beschwerde", QueueFilter(), false),
         Card("Ohne Zuständigkeit", figures.unassigned, "noch niemandem zugewiesen", QueueFilter(status = "open"), true),
         Card("Dringend", figures.urgent, "zuerst bearbeiten", QueueFilter(priority = "urgent"), true),
+        Card(
+            "Über ${figures.reviewHours} Stunden",
+            figures.overdue,
+            "warten länger als versprochen",
+            QueueFilter(status = "overdue"),
+            true
+        ),
         Card("Meine Fälle", figures.mine, "dir zugewiesen", QueueFilter(mine = true), false),
         Card(
             "Offene Beschwerden",

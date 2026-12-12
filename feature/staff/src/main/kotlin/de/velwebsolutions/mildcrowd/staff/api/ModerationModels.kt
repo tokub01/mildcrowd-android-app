@@ -54,6 +54,9 @@ data class ModerationOverview(
         val mine: Int,
         val complaints: Int,
         val decidedWeek: Int,
+        /** Cases and complaints waiting longer than the promised review period (0 on servers before it). */
+        val overdue: Int = 0,
+        val reviewHours: Int = 48,
         val oldestWaitingLabel: String,
         val medianLabel: String
     )
@@ -100,6 +103,7 @@ data class QueueFilter(
         /** Status options of the filter in the web's order. */
         val statuses = listOf(
             Labelled("active", "Offen und in Arbeit"),
+            Labelled("overdue", "Überfällig"),
             Labelled("all", "Alle"),
             Labelled("open", "Offen"),
             Labelled("in_review", "In Prüfung"),

@@ -2,6 +2,7 @@ package de.velwebsolutions.mildcrowd.staff.ui.components
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
@@ -54,6 +55,11 @@ object Sharing {
     /** Hands a text to the share sheet. */
     fun shareText(context: Context, text: String, title: String) {
         start(context, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), title))
+    }
+
+    /** Puts a text on the clipboard, e.g. an error on „Fehler“ („Kopieren“). */
+    fun copyText(context: Context, label: String, text: String) {
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
     }
 
     private fun start(context: Context, intent: Intent) {

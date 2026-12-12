@@ -26,6 +26,7 @@ import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminDashboardViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminIdeasViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.AdminPaymentsViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.DataBreachesViewModel
+import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.IssuesViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.admin.SystemViewModel
 import de.velwebsolutions.mildcrowd.staff.ui.moderation.CaseDetailViewModel
@@ -95,6 +96,8 @@ class RouteScreensTest {
 
             SystemViewModel::class -> SystemViewModel(repository)
 
+            InterestedViewModel::class -> InterestedViewModel(repository)
+
             else -> IssuesViewModel(repository)
         } as T
     }
@@ -114,6 +117,7 @@ class RouteScreensTest {
             get(DataBreachesViewModel::class)
             get(SystemViewModel::class)
             get(IssuesViewModel::class)
+            get(InterestedViewModel::class)
         }
         var route: StaffRoute by mutableStateOf(StaffRoute.Moderation)
         compose.setContent {
@@ -146,6 +150,8 @@ class RouteScreensTest {
         compose.onNodeWithText("Systemzustand").assertExists()
         route = StaffRoute.AdminIssues
         compose.onNodeWithText("Fehler und Probleme").assertExists()
+        route = StaffRoute.AdminInterested
+        compose.onNodeWithTag("interested.view").assertExists()
         // A statistics tile opens the queue with its status.
         route = StaffRoute.ModerationQueue("in_review")
         compose.onNodeWithText("Warteschlange").assertExists()

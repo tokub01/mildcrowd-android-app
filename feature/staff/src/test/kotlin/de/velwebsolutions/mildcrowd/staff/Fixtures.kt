@@ -40,6 +40,9 @@ object Fixtures {
     /** `GET staff/admin/issues`: an open app crash and an open server error, one more page. */
     val issues get() = json("issues")
 
+    /** GET staff/admin/interested: a confirmed iPhone tester and an unconfirmed news sign-up with free access. */
+    val interested get() = json("interested")
+
     /** The `data` object of a `{ "data": … }` fixture as JSON text. */
     fun dataOf(fixture: String): String = MildcrowdJson.verbatim.parseToJsonElement(fixture).jsonObject.getValue("data").toString()
 

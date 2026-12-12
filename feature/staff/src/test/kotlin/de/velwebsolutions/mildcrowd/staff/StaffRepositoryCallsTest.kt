@@ -5,6 +5,7 @@ import de.velwebsolutions.mildcrowd.staff.Fixtures.lastObject
 import de.velwebsolutions.mildcrowd.staff.Fixtures.lastQuery
 import de.velwebsolutions.mildcrowd.staff.api.ComplaintReview
 import de.velwebsolutions.mildcrowd.staff.api.IdeaStatusInput
+import de.velwebsolutions.mildcrowd.staff.api.InterestedInput
 import de.velwebsolutions.mildcrowd.staff.api.NewBreach
 import de.velwebsolutions.mildcrowd.staff.api.QueueFilter
 import de.velwebsolutions.mildcrowd.staff.api.StatementOfReasons
@@ -177,10 +178,40 @@ class StaffRepositoryCallsTest {
         assertEquals("In der Play Console öffnen", issues.data.first().linkLabel)
         repository.issues(withResolved = true, page = 2)
         assertEquals(mapOf("erledigt" to "1", "page" to "2"), transport.lastQuery())
+        repository.issues(withResolved = false, source = "android_app")
+        assertEquals(mapOf("quelle" to "android_app", "page" to "1"), transport.lastQuery())
         assertEquals(12, repository.resolveIssue(12).id)
         assertEquals("2 Einträge erledigt.", repository.resolveAllIssues())
         val push = repository.setModerationPush(false)
         assertEquals("false", field(transport.lastObject("staff/moderation/push"), "enabled"))
         assertEquals(false, push.data.moderationPush)
+    }
+
+    @Test
+    fun `the interested list reads, edits, unlocks, frees and deletes an entry`() = runTest {
+        val entry = confirmedFirst(Fixtures.interested, "Gespeichert.")
+        val (repository, transport) = Fixtures.repository(
+            Stub("GET", "staff/admin/interested", json = Fixtures.interested),
+            Stub("PATCH", "staff/admin/interested/7", json = entry),
+            Stub("POST", "staff/admin/interested/7/invite", json = entry),
+            Stub("POST", "staff/admin/interested/7/free", json = entry),
+            Stub("DELETE", "staff/admin/interested/7", json = """{"message":"lena@example.tld ist von der Liste gelöscht."}""")
+        )
+        val page = repository.interested("test", "  ", 1)
+        assertEquals(mapOf("ansicht" to "test", "page" to "1"), transport.lastQuery())
+        assertEquals(3, page.meta.views.size)
+        repository.interested("alle", " lena ", 2)
+        assertEquals(mapOf("ansicht" to "alle", "suche" to "lena", "page" to "2"), transport.lastQuery())
+
+        assertEquals(7, repository.updateInterested(7, InterestedInput("android", null)).id)
+        val sent = transport.lastObject("staff/admin/interested/7")
+        assertEquals("android", field(sent, "platform"))
+        assertNull("no store account is left out; the server reads it as none", sent?.get("store_email"))
+        assertEquals(7, repository.inviteInterested(7).id)
+        assertEquals(7, repository.setInterestedFree(7, true).id)
+        assertEquals("true", field(transport.lastObject("staff/admin/interested/7/free"), "free"))
+        repository.setInterestedFree(7, false)
+        assertEquals("false", field(transport.lastObject("staff/admin/interested/7/free"), "free"))
+        assertEquals("lena@example.tld ist von der Liste gelöscht.", repository.deleteInterested(7))
     }
 }

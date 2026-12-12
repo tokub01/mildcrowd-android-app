@@ -80,6 +80,7 @@ class NavigationTest {
         "/admin/datenpannen" to StaffRoute.AdminBreaches,
         "/admin/system" to StaffRoute.AdminSystem,
         "/admin/fehler" to StaffRoute.AdminIssues,
+        "/admin/tester" to StaffRoute.AdminInterested,
         "/admin/anderes" to null,
         "/sonst/etwas" to null,
         "/app/entdecken" to NetworkRoute.Discover,

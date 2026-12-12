@@ -25,6 +25,8 @@ data class IssuesUiState(
     val hasMore: Boolean = false,
     /** „Erledigte zeigen“. */
     val withResolved: Boolean = false,
+    /** „Quelle“: a key of OperationIssue::SOURCES, empty for all. */
+    val source: String = "",
     val message: String? = null,
     val error: String? = null
 )
@@ -46,7 +48,7 @@ class IssuesViewModel @Inject constructor(private val repository: StaffRepositor
     /** Loads the first page again; a failed first load shows the error page, a failed refresh a snackbar. */
     suspend fun load() {
         mutableState.update { it.copy(page = it.page.refreshing()) }
-        val result = attempt { repository.issues(mutableState.value.withResolved) }
+        val result = attempt { repository.issues(mutableState.value.withResolved, mutableState.value.source) }
         result.onSuccess { page ->
             pageNumber = 1
             mutableState.update { it.copy(page = Loadable.Loaded(page), issues = page.data, hasMore = page.hasMore) }
@@ -61,7 +63,7 @@ class IssuesViewModel @Inject constructor(private val repository: StaffRepositor
     /** The next 50. */
     suspend fun loadMore() {
         if (!mutableState.value.hasMore) return
-        val result = attempt { repository.issues(mutableState.value.withResolved, pageNumber + 1) }
+        val result = attempt { repository.issues(mutableState.value.withResolved, mutableState.value.source, pageNumber + 1) }
         result.onSuccess { page ->
             pageNumber += 1
             mutableState.update { it.copy(issues = it.issues + page.data, hasMore = page.hasMore) }
@@ -73,6 +75,23 @@ class IssuesViewModel @Inject constructor(private val repository: StaffRepositor
     suspend fun showResolved(show: Boolean) {
         mutableState.update { it.copy(withResolved = show) }
         load()
+    }
+
+    /** Another „Quelle“: the list starts again. */
+    suspend fun filter(source: String) {
+        mutableState.update { it.copy(source = source) }
+        load()
+    }
+
+    /**
+     * The text „Kopieren“ puts on the clipboard for [issues] (one entry, or all shown separated by a line), with the
+     * confirmation for the snackbar; the screen writes it to the clipboard, which needs its context.
+     */
+    fun copied(issues: List<OperationIssue>): String {
+        val confirmation =
+            if (issues.size == 1) "In die Zwischenablage kopiert." else "${issues.size} Einträge in die Zwischenablage kopiert."
+        mutableState.update { it.copy(message = confirmation) }
+        return issues.joinToString("\n\n――――――――\n\n") { it.textToCopy }
     }
 
     /** „Erledigt“ for one issue. */
