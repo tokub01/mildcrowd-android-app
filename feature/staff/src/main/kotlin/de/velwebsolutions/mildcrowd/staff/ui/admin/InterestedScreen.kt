@@ -60,18 +60,18 @@ private val PLATFORMS = listOf(Labelled("", "Keine (nur Neuigkeiten)"), Labelled
 
 /** What the page does for one entry; the screen binds it to [InterestedViewModel], tests to fakes. */
 data class InterestedActions(
-    val onView: suspend (String) -> Unit = {},
-    val onSearchChange: (String) -> Unit = {},
-    val onSearch: suspend () -> Unit = {},
-    val onEdit: (InterestedEntry) -> Unit = {},
-    val onEditPlatform: (String) -> Unit = {},
-    val onEditStore: (String) -> Unit = {},
-    val onCancelEdit: () -> Unit = {},
-    val onSaveEdit: suspend () -> Unit = {},
-    val onInvite: suspend (InterestedEntry) -> Unit = {},
-    val onToggleFree: suspend (InterestedEntry) -> Unit = {},
-    val onDelete: suspend (InterestedEntry) -> Unit = {},
-    val onCopy: (InterestedEntry) -> Unit = {}
+    val onView: suspend (String) -> Unit,
+    val onSearchChange: (String) -> Unit,
+    val onSearch: suspend () -> Unit,
+    val onEdit: (InterestedEntry) -> Unit,
+    val onEditPlatform: (String) -> Unit,
+    val onEditStore: (String) -> Unit,
+    val onCancelEdit: () -> Unit,
+    val onSaveEdit: suspend () -> Unit,
+    val onInvite: suspend (InterestedEntry) -> Unit,
+    val onToggleFree: suspend (InterestedEntry) -> Unit,
+    val onDelete: suspend (InterestedEntry) -> Unit,
+    val onCopy: (InterestedEntry) -> Unit
 )
 
 /**
@@ -111,9 +111,9 @@ fun InterestedContent(
     state: InterestedUiState,
     onRefresh: suspend () -> Unit,
     onLoadMore: suspend () -> Unit,
-    actions: InterestedActions = InterestedActions(),
-    onDismissMessage: () -> Unit = {},
-    onDismissError: () -> Unit = {}
+    actions: InterestedActions,
+    onDismissMessage: () -> Unit,
+    onDismissError: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val navigator = LocalNavigator.current

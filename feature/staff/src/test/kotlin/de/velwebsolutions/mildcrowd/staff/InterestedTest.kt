@@ -13,7 +13,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import de.velwebsolutions.mildcrowd.core.model.Loadable
 import de.velwebsolutions.mildcrowd.core.network.ApiError
+import de.velwebsolutions.mildcrowd.core.network.MildcrowdJson
+import de.velwebsolutions.mildcrowd.staff.api.InterestedPage
 import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedViewModel
 import de.velwebsolutions.mildcrowd.testing.MainDispatcherRule
@@ -114,6 +117,28 @@ class InterestedStateTest {
         viewModel.delete(Decoded.interested.data.first())
         assertNull("deleting the edited entry closes the form", viewModel.state.value.editing)
     }
+
+    @Test
+    fun `a failed first load shows the error page, a failed save without fields the toast`() = runTest {
+        repository.interested = FakeStaffRepository.failure("Offline")
+        val viewModel = InterestedViewModel(repository)
+        assertTrue(viewModel.state.value.page is Loadable.Failed)
+        assertNull("the error page says it", viewModel.state.value.error)
+
+        repository.interested = Result.success(Decoded.interested)
+        viewModel.load()
+        viewModel.edit(Decoded.interested.data.first())
+        repository.interestedAction = FakeStaffRepository.failure("Offline")
+        viewModel.saveEdit()
+        assertEquals("Offline", viewModel.state.value.error)
+        assertTrue(viewModel.state.value.fieldErrors.isEmpty())
+    }
+
+    @Test
+    fun `a page reads back as it was written`() {
+        val json = MildcrowdJson.snake.encodeToString(InterestedPage.serializer(), Decoded.interested)
+        assertEquals(Decoded.interested, MildcrowdJson.snake.decodeFromString(InterestedPage.serializer(), json))
+    }
 }
 
 /** „Interessenten“ on screen, with a Roborazzi screenshot. */
@@ -182,5 +207,20 @@ class InterestedUiTest {
         compose.onNodeWithTag("interested.delete.confirm").performClick()
         compose.waitForIdle()
         assertTrue(repository.calls.contains("delete interested 8"))
+    }
+
+    @Test
+    fun `an entry with news only asks to choose an app first, and an empty view says so`() {
+        val newsOnly = Decoded.interested.data.last().copy(id = 12, confirmedAt = Decoded.interested.data.first().confirmedAt)
+        repository.interested = Result.success(InterestedPage(listOf(newsOnly)))
+        val viewModel = InterestedViewModel(repository)
+        ui.show { InterestedScreen(viewModel) }
+        compose.onNodeWithText("Zum Freischalten erst über „Bearbeiten“ die App wählen.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("interested.view").assertDoesNotExist()
+
+        repository.interested = Result.success(InterestedPage(emptyList()))
+        compose.onNodeWithTag("interested.search.go").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("Niemand in dieser Ansicht.").performScrollTo().assertIsDisplayed()
     }
 }
