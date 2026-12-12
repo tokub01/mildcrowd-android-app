@@ -231,12 +231,20 @@ class InterestedUiTest {
 
     @Test
     fun `an entry with news only asks to choose an app first, and an empty view says so`() {
-        val newsOnly = Decoded.interested.data.last().copy(id = 12, confirmedAt = Decoded.interested.data.first().confirmedAt)
-        repository.interested = Result.success(InterestedPage(listOf(newsOnly)))
+        val confirmedAt = Decoded.interested.data.first().confirmedAt
+        val newsOnly = Decoded.interested.data.last().copy(id = 12, confirmedAt = confirmedAt)
+        // Unlocked before, with an app whose label the server did not send.
+        val unlocked = Decoded.interested.data.first().copy(id = 13, platformLabel = null, invitedAt = confirmedAt)
+        repository.interested = Result.success(
+            InterestedPage(listOf(newsOnly, unlocked), InterestedPage.Meta(playConsoleUrl = "https://play.google.com/console/"))
+        )
         val viewModel = InterestedViewModel(repository)
         ui.show { InterestedScreen(viewModel) }
         compose.onNodeWithText("Zum Freischalten erst über „Bearbeiten“ die App wählen.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("interested.view").assertDoesNotExist()
+        compose.onNodeWithText("E-Mail erneut schicken").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Testet: ").assertExists()
+        compose.onNodeWithText("App Store Connect: TestFlight").assertDoesNotExist()
 
         repository.interested = Result.success(InterestedPage(emptyList()))
         compose.onNodeWithTag("interested.search.go").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

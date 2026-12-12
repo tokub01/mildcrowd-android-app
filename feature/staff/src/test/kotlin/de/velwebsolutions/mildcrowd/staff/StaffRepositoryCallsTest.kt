@@ -210,6 +210,8 @@ class StaffRepositoryCallsTest {
         assertEquals(7, repository.inviteInterested(7).id)
         assertEquals(7, repository.setInterestedFree(7, true).id)
         assertEquals("true", field(transport.lastObject("staff/admin/interested/7/free"), "free"))
+        repository.setInterestedFree(7, false)
+        assertEquals("false", field(transport.lastObject("staff/admin/interested/7/free"), "free"))
         assertEquals("lena@example.tld ist von der Liste gelöscht.", repository.deleteInterested(7))
     }
 }
