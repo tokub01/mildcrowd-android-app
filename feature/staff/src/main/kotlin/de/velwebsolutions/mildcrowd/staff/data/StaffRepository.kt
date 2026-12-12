@@ -130,8 +130,8 @@ interface StaffRepository {
     /** The own moderation pushes on or off; answers with the server's confirmation. */
     suspend fun setModerationPush(enabled: Boolean): Confirmed<PushSetting>
 
-    /** A page of „Fehler und Probleme“; [withResolved] adds the resolved ones. */
-    suspend fun issues(withResolved: Boolean, page: Int = 1): IssuePage
+    /** A page of „Fehler und Probleme“; [withResolved] adds the resolved ones, [source] (empty: all) shows one source. */
+    suspend fun issues(withResolved: Boolean, source: String = "", page: Int = 1): IssuePage
 
     suspend fun resolveIssue(id: Int): OperationIssue
 
@@ -146,7 +146,8 @@ class DefaultStaffRepository @Inject constructor(private val client: ApiClient) 
 
     override suspend fun setModerationPush(enabled: Boolean) = service.setModerationPush(EnabledBody(enabled))
 
-    override suspend fun issues(withResolved: Boolean, page: Int) = service.issues(if (withResolved) "1" else null, page)
+    override suspend fun issues(withResolved: Boolean, source: String, page: Int) =
+        service.issues(if (withResolved) "1" else null, source.takeIf { it.isNotEmpty() }, page)
 
     override suspend fun resolveIssue(id: Int) = service.resolveIssue(id).data
 

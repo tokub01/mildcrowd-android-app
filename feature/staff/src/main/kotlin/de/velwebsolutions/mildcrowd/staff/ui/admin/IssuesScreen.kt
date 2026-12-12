@@ -1,16 +1,29 @@
 package de.velwebsolutions.mildcrowd.staff.ui.admin
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,14 +32,18 @@ import de.velwebsolutions.mildcrowd.design.components.Eyebrow
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdButton
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdButtonKind
 import de.velwebsolutions.mildcrowd.design.components.MildcrowdScreen
+import de.velwebsolutions.mildcrowd.design.components.MildcrowdTextButton
 import de.velwebsolutions.mildcrowd.design.components.SectionCard
 import de.velwebsolutions.mildcrowd.design.components.SettingToggle
 import de.velwebsolutions.mildcrowd.design.navigation.LocalNavigator
 import de.velwebsolutions.mildcrowd.design.navigation.WebRoute
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdColors
 import de.velwebsolutions.mildcrowd.design.theme.MildcrowdType
+import de.velwebsolutions.mildcrowd.staff.api.Labelled
 import de.velwebsolutions.mildcrowd.staff.api.OperationIssue
 import de.velwebsolutions.mildcrowd.staff.ui.components.LoadMoreButton
+import de.velwebsolutions.mildcrowd.staff.ui.components.OptionPicker
+import de.velwebsolutions.mildcrowd.staff.ui.components.Sharing
 import de.velwebsolutions.mildcrowd.staff.ui.components.StaffDate
 import de.velwebsolutions.mildcrowd.staff.ui.components.StaffLoadable
 import de.velwebsolutions.mildcrowd.staff.ui.components.StaffPage
@@ -34,13 +51,17 @@ import de.velwebsolutions.mildcrowd.staff.ui.components.StaffTitle
 import de.velwebsolutions.mildcrowd.staff.ui.retry
 import kotlinx.coroutines.launch
 
-/** The web shows at most this much of a message in the list (livewire.admin.issues, `Str::limit(…, 600)`). */
+/** The web shows this much of a message first (livewire.admin.issues); the rest opens on request. */
 private const val MESSAGE_PREVIEW = 600
 
-/** Fehler und Probleme (web: livewire.admin.issues): server errors, Nightwatch issues and app crashes, open first. */
+/**
+ * Fehler und Probleme (web: livewire.admin.issues): server errors, Nightwatch issues and app crashes, open first,
+ * filtered by „Quelle“; each entry, or all shown, can be copied as plain text („Kopieren“).
+ */
 @Composable
 fun IssuesScreen(viewModel: IssuesViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     IssuesContent(
         state,
         viewModel.retry(viewModel::load),
@@ -48,8 +69,10 @@ fun IssuesScreen(viewModel: IssuesViewModel = hiltViewModel()) {
         viewModel::showResolved,
         viewModel::resolve,
         viewModel::resolveAll,
-        viewModel::dismissMessage,
-        viewModel::dismissError
+        onCopy = { issues -> Sharing.copyText(context, "Fehler", viewModel.copied(issues)) },
+        onDismissMessage = viewModel::dismissMessage,
+        onDismissError = viewModel::dismissError,
+        onFilter = viewModel::filter
     )
 }
 
@@ -62,8 +85,10 @@ fun IssuesContent(
     onShowResolved: suspend (Boolean) -> Unit,
     onResolve: suspend (Int) -> Unit,
     onResolveAll: suspend () -> Unit,
-    onDismissMessage: () -> Unit = {},
-    onDismissError: () -> Unit = {}
+    onCopy: (List<OperationIssue>) -> Unit,
+    onDismissMessage: () -> Unit,
+    onDismissError: () -> Unit,
+    onFilter: suspend (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     MildcrowdScreen(
@@ -79,8 +104,8 @@ fun IssuesContent(
                     Eyebrow("Admin")
                     StaffTitle("Fehler und Probleme")
                     Text(
-                        "Jeder unerwartete Serverfehler, jedes Problem aus Laravel Nightwatch und jeder App-Absturz, den Apple " +
-                            "oder Google melden, offene zuerst. Neue Einträge kommen sofort per E-Mail.",
+                        "Jeder unerwartete Serverfehler, jedes Problem aus Laravel Nightwatch, jeder Fehler aus den Test-Apps und " +
+                            "jeder App-Absturz, den Apple oder Google melden, offene zuerst. Neue Einträge kommen sofort per E-Mail.",
                         style = MildcrowdType.Small,
                         color = MildcrowdColors.Ink2
                     )
@@ -93,20 +118,41 @@ fun IssuesContent(
                     }
                 }
                 SectionCard(if (page.meta.open == 0) "Nichts offen" else "${page.meta.open} offen") {
+                    if (page.meta.sources.isNotEmpty()) {
+                        OptionPicker(
+                            "Quelle",
+                            listOf(Labelled("", "Alle Quellen (${page.meta.open} offen)")) +
+                                page.meta.sources.map { Labelled(it.value, "${it.label} (${it.open} offen)") },
+                            state.source,
+                            { source -> scope.launch { onFilter(source) } },
+                            Modifier.testTag("issues.source")
+                        )
+                    }
                     SettingToggle(
                         "Erledigte zeigen",
                         state.withResolved,
                         { scope.launch { onShowResolved(it) } },
                         Modifier.testTag("issues.resolved")
                     )
-                    if (page.meta.open > 0) {
-                        AsyncMildcrowdButton(
-                            "Alle erledigt",
-                            onResolveAll,
-                            Modifier.testTag("issues.resolve-all"),
-                            kind = MildcrowdButtonKind.Secondary,
-                            fullWidth = false
-                        )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (state.issues.isNotEmpty()) {
+                            MildcrowdButton(
+                                if (state.issues.size == 1) "Eintrag kopieren" else "Alle ${state.issues.size} kopieren",
+                                { onCopy(state.issues) },
+                                Modifier.testTag("issues.copy-all"),
+                                kind = MildcrowdButtonKind.Secondary,
+                                fullWidth = false
+                            )
+                        }
+                        if (page.meta.open > 0) {
+                            AsyncMildcrowdButton(
+                                "Alle erledigt",
+                                onResolveAll,
+                                Modifier.testTag("issues.resolve-all"),
+                                kind = MildcrowdButtonKind.Secondary,
+                                fullWidth = false
+                            )
+                        }
                     }
                     if (state.issues.isEmpty()) {
                         Text(
@@ -117,7 +163,7 @@ fun IssuesContent(
                     }
                     state.issues.forEach { issue ->
                         HorizontalDivider(color = MildcrowdColors.PaperLine)
-                        IssueRow(issue, onResolve)
+                        IssueRow(issue, { onCopy(listOf(issue)) }, onResolve)
                     }
                 }
                 if (state.hasMore) LoadMoreButton("Weitere laden", onLoadMore, Modifier.testTag("issues.more"))
@@ -126,16 +172,25 @@ fun IssuesContent(
     }
 }
 
-/** One entry: title, source, kind, count and times, message, place, link and „Erledigt“. */
+/**
+ * One entry: title, source, kind, count and times, message (long ones open in full on request), place, and the buttons
+ * „Kopieren“, the link to its source and „Erledigt“.
+ */
 @Composable
-private fun IssueRow(issue: OperationIssue, onResolve: suspend (Int) -> Unit) {
+private fun IssueRow(issue: OperationIssue, onCopy: () -> Unit, onResolve: suspend (Int) -> Unit) {
     val navigator = LocalNavigator.current
     val open = issue.resolvedAt == null
-    Column(Modifier.testTag("issues.item.${issue.id}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    var wholeMessage by rememberSaveable(issue.id) { mutableStateOf(false) }
+    Column(Modifier.testTag("issues.item.${issue.id}"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val stateLabel = if (open) "Offen" else "Erledigt"
         Text(
             "${if (open) "✕" else "✓"} ${issue.title}",
             style = MildcrowdType.BodyBold,
-            color = if (open) MildcrowdColors.Danger else MildcrowdColors.Ink2
+            color = if (open) MildcrowdColors.Danger else MildcrowdColors.Ink2,
+            modifier = Modifier.semantics {
+                heading()
+                contentDescription = "$stateLabel: ${issue.title}"
+            }
         )
         Text(
             listOfNotNull(
@@ -150,15 +205,38 @@ private fun IssueRow(issue: OperationIssue, onResolve: suspend (Int) -> Unit) {
             color = MildcrowdColors.Ink2
         )
         issue.message?.let { message ->
-            Text(
-                if (message.length > MESSAGE_PREVIEW) message.take(MESSAGE_PREVIEW) + "…" else message,
-                style = MildcrowdType.Small,
-                color = MildcrowdColors.Night
-            )
+            val long = message.length > MESSAGE_PREVIEW
+            SelectionContainer {
+                Text(
+                    if (long && !wholeMessage) message.take(MESSAGE_PREVIEW) + "…" else message,
+                    style = MildcrowdType.Small.copy(fontFamily = FontFamily.Monospace),
+                    color = MildcrowdColors.Night,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MildcrowdColors.Sand, RoundedCornerShape(12.dp))
+                        .padding(10.dp)
+                )
+            }
+            if (long) {
+                MildcrowdTextButton(
+                    if (wholeMessage) "Gekürzt zeigen" else "Ganze Meldung zeigen",
+                    { wholeMessage = !wholeMessage },
+                    Modifier.testTag("issues.whole.${issue.id}")
+                )
+            }
         }
-        issue.location?.let { Text(it, style = MildcrowdType.Caption, color = MildcrowdColors.Ink2) }
+        issue.location?.let { Text("Ort: $it", style = MildcrowdType.Caption, color = MildcrowdColors.Ink2) }
         issue.path?.let { Text("Aufruf: $it", style = MildcrowdType.Caption, color = MildcrowdColors.Ink2) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MildcrowdButton(
+                "Kopieren",
+                onCopy,
+                Modifier
+                    .testTag("issues.copy.${issue.id}")
+                    .semantics { contentDescription = "Kopieren: ${issue.title}" },
+                kind = MildcrowdButtonKind.Secondary,
+                fullWidth = false
+            )
             val url = issue.url
             if (url != null) {
                 MildcrowdButton(
@@ -173,7 +251,7 @@ private fun IssueRow(issue: OperationIssue, onResolve: suspend (Int) -> Unit) {
                     "Erledigt",
                     { onResolve(issue.id) },
                     Modifier.testTag("issues.resolve.${issue.id}"),
-                    kind = MildcrowdButtonKind.Secondary,
+                    kind = MildcrowdButtonKind.Primary,
                     fullWidth = false
                 )
             } else {

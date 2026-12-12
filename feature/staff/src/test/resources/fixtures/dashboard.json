@@ -39,7 +39,7 @@
      "label": "Token in 0 Anfragen"
     }
    ],
-   "note": "Für Prozentwert und Warnmail bei 75 % dein Mistral-Ausgabenlimit als MILDCROWD_MISTRAL_MONTHLY_BUDGET eintragen."
+   "note": "Für Prozentwert und Warnmail bei 75 % das Ausgabenlimit beim KI-Anbieter als MILDCROWD_MISTRAL_MONTHLY_BUDGET eintragen."
   },
   "app_crashes": {
    "tiles": [

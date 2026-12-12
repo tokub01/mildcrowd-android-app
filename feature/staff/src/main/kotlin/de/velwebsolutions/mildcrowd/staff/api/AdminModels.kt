@@ -20,7 +20,8 @@ data class AdminDashboard(
     val days: Int,
     val periods: List<Int> = emptyList(),
     val revenue: Revenue,
-    val ai: Ai,
+    /** Null while the AI check is off (since 05.12.2026): the card is not shown then. */
+    val ai: Ai? = null,
     /** Null on servers before the crash reports. */
     val appCrashes: AppCrashes? = null,
     val members: Members,
@@ -92,14 +93,40 @@ data class OperationIssue(
     val occurrences: Int = 1,
     val firstSeenAt: MildcrowdInstant,
     val lastSeenAt: MildcrowdInstant,
-    val resolvedAt: MildcrowdInstant? = null
-)
+    val resolvedAt: MildcrowdInstant? = null,
+    /** The whole entry as plain text for „Kopieren“ (OperationIssue::copyText); null on servers before it. */
+    val copyText: String? = null
+) {
+    /** What „Kopieren“ puts on the clipboard: the server's text, or the same lines built here for older servers. */
+    val textToCopy: String
+        get() = copyText ?: listOfNotNull(
+            title,
+            listOfNotNull(sourceLabel, kindLabel, environment, "$occurrences×").joinToString(" · "),
+            message?.let { "\n$it\n" },
+            location?.let { "Ort: $it" },
+            path?.let { "Aufruf: $it" },
+            url?.let { "Link: $it" }
+        ).joinToString("\n")
+}
 
-/** A page of 50 issues (open first) with the open count and whether the Nightwatch webhook is set. */
+/** One choice of the filter „Quelle“ on „Fehler“ (OperationIssue::SOURCES) with its open count. */
+@Serializable
+data class IssueSource(val value: String, val label: String, val open: Int = 0)
+
+/**
+ * A page of 50 issues (open first) with the open count, whether the Nightwatch webhook is set and the sources to filter
+ * by (empty on servers before the filter).
+ */
 @Serializable
 data class IssuePage(val data: List<OperationIssue>, val meta: Meta = Meta()) {
     @Serializable
-    data class Meta(val open: Int = 0, val webhookSet: Boolean = true, val currentPage: Int = 1, val lastPage: Int = 1)
+    data class Meta(
+        val open: Int = 0,
+        val webhookSet: Boolean = true,
+        val currentPage: Int = 1,
+        val lastPage: Int = 1,
+        val sources: List<IssueSource> = emptyList()
+    )
 
     val hasMore: Boolean get() = meta.currentPage < meta.lastPage
 }

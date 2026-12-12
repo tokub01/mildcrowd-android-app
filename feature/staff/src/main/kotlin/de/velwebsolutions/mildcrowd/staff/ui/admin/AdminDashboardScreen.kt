@@ -93,9 +93,12 @@ fun AdminDashboardScreen(viewModel: AdminDashboardViewModel = hiltViewModel()) {
                 }
                 Panel { StaffAreaLinks(StaffArea.adminPages) }
                 RevenueCard(stats.revenue) { month -> scope.launch { viewModel.showMonth(month) } }
-                DashboardSection("KI-Prüfung (Mistral)", "(dieser Monat, nur diese Installation)") {
-                    TileGrid(stats.ai.tiles)
-                    stats.ai.note?.let { Text(it, style = MildcrowdType.Caption, color = MildcrowdColors.Ink2) }
+                // Only while the AI check runs (off since 05.12.2026, the server then sends no card).
+                stats.ai?.let { ai ->
+                    DashboardSection("KI-Prüfung", "(dieser Monat, nur diese Installation)") {
+                        TileGrid(ai.tiles)
+                        ai.note?.let { Text(it, style = MildcrowdType.Caption, color = MildcrowdColors.Ink2) }
+                    }
                 }
                 stats.appCrashes?.let { crashes -> CrashSection(crashes) }
                 DashboardSection("Mitglieder und Beiträge") {
