@@ -174,7 +174,7 @@ class InterestedUiTest {
         compose.waitForIdle()
         assertTrue(repository.calls.contains("update interested 7 android g@gmail.tld"))
         compose.onNodeWithTag("interested.edit.7").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        compose.onNodeWithText("Abbrechen").performScrollTo().performClick()
+        compose.onNodeWithText("Abbrechen").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("interested.edit.save").assertDoesNotExist()
 
         compose.onNodeWithTag("interested.delete.8").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
