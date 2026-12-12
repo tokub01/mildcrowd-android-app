@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performTextInput
 import de.velwebsolutions.mildcrowd.core.model.Loadable
 import de.velwebsolutions.mildcrowd.core.network.ApiError
 import de.velwebsolutions.mildcrowd.core.network.MildcrowdJson
+import de.velwebsolutions.mildcrowd.staff.api.InterestedEntry
+import de.velwebsolutions.mildcrowd.staff.api.InterestedFilter
 import de.velwebsolutions.mildcrowd.staff.api.InterestedPage
 import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedScreen
 import de.velwebsolutions.mildcrowd.staff.ui.admin.InterestedViewModel
@@ -114,6 +116,13 @@ class InterestedStateTest {
         viewModel.saveEdit()
         assertNull("nothing to save without an open form", viewModel.state.value.editing)
         viewModel.edit(Decoded.interested.data.first())
+        viewModel.delete(Decoded.interested.data.last())
+        assertEquals("deleting another entry keeps the form open", 7, viewModel.state.value.editing)
+        viewModel.editPlatform("")
+        viewModel.editStore("  ")
+        viewModel.saveEdit()
+        assertTrue(repository.calls.contains("update interested 7 null null"))
+        viewModel.edit(Decoded.interested.data.first())
         viewModel.delete(Decoded.interested.data.first())
         assertNull("deleting the edited entry closes the form", viewModel.state.value.editing)
     }
@@ -138,6 +147,12 @@ class InterestedStateTest {
     fun `a page reads back as it was written`() {
         val json = MildcrowdJson.snake.encodeToString(InterestedPage.serializer(), Decoded.interested)
         assertEquals(Decoded.interested, MildcrowdJson.snake.decodeFromString(InterestedPage.serializer(), json))
+        val entry = Decoded.interested.data.first()
+        val entryJson = MildcrowdJson.snake.encodeToString(InterestedEntry.serializer(), entry)
+        assertEquals(entry, MildcrowdJson.snake.decodeFromString(InterestedEntry.serializer(), entryJson))
+        val view = Decoded.interested.meta.views.first()
+        val viewJson = MildcrowdJson.snake.encodeToString(InterestedFilter.serializer(), view)
+        assertEquals(view, MildcrowdJson.snake.decodeFromString(InterestedFilter.serializer(), viewJson))
     }
 }
 
