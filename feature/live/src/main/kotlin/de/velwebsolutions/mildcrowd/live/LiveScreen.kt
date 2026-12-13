@@ -112,6 +112,8 @@ private fun NotificationPrompt(live: LiveCoordinator) {
             text = {
                 Text(
                     "Ein kurzer Hinweis auf diesem Gerät, wenn es Neues gibt – nie mit dem Text eines Posts oder einer Nachricht. " +
+                        "Zugestellt werden sie über Firebase Cloud Messaging von Google; Google erhält nur einen allgemeinen Text " +
+                        "ohne Namen und ohne Inhalt. " +
                         "Du kannst das jederzeit unter „Hinweise einstellen“ ändern.",
                     style = MildcrowdType.Body,
                     color = MildcrowdColors.Ink2

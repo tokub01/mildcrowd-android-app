@@ -110,7 +110,8 @@ class AuthViewModelTest {
                 username = "lena",
                 email = "lena@beispiel.tld",
                 password = "ein-langes-passwort",
-                acceptsTerms = true
+                acceptsTerms = true,
+                acceptsSensitiveData = true
             )
         }
         model.submit()
@@ -124,6 +125,7 @@ class AuthViewModelTest {
         assertEquals(JsonPrimitive("2004-05-17"), body["birth_date"])
         assertNull("the password is entered once", body["password_confirmation"])
         assertEquals(JsonPrimitive("1"), body["terms"])
+        assertEquals(JsonPrimitive("1"), body["sensitive_data"])
         assertEquals(JsonPrimitive(""), body["website_url"])
         assertEquals(JsonPrimitive("abc"), body["form_started"])
         assertFalse((session.state.value as SessionState.SignedIn).me.emailVerified)
@@ -142,7 +144,7 @@ class AuthViewModelTest {
         val model = RegisterViewModel(session(transport, backgroundScope), RemoteAuthApi(transport.client))
         model.ui.first { it.form != null }
         model.setBirthDate(LocalDate.of(2000, 1, 1))
-        model.edit { it.copy(acceptsTerms = true) }
+        model.edit { it.copy(acceptsTerms = true, acceptsSensitiveData = true) }
         model.submit()
         assertEquals(RegisterPage.Name, model.ui.value.page)
         assertEquals("Dieser Benutzername ist schon vergeben.", model.ui.value.error?.message("username"))
@@ -174,7 +176,7 @@ class AuthViewModelTest {
         val model = RegisterViewModel(session(transport, backgroundScope), RemoteAuthApi(transport.client))
         model.ui.first { it.form != null }
         model.setBirthDate(LocalDate.of(2000, 1, 1))
-        model.edit { it.copy(email = "gesperrt@beispiel.tld", acceptsTerms = true) }
+        model.edit { it.copy(email = "gesperrt@beispiel.tld", acceptsTerms = true, acceptsSensitiveData = true) }
         model.submit()
         assertEquals("back to the page of the e-mail address", RegisterPage.SignIn, model.ui.value.page)
         assertEquals(locked, model.ui.value.fieldError("email"))
@@ -190,7 +192,7 @@ class AuthViewModelTest {
         transport.add("GET", "auth/register", json = form)
         transport.add("POST", "auth/register", json = """{"token":"t","data":${Fixtures.ME}}""")
         model.setBirthDate(LocalDate.of(2000, 1, 1))
-        model.edit { it.copy(acceptsTerms = true) }
+        model.edit { it.copy(acceptsTerms = true, acceptsSensitiveData = true) }
         val before = testScheduler.currentTime
         model.submit()
         assertTrue("the fresh token waits until the server takes it", testScheduler.currentTime - before >= 3_000)

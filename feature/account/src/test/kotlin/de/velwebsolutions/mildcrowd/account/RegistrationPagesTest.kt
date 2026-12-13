@@ -50,6 +50,7 @@ class RegistrationPagesTest {
         assertEquals(RegisterPage.Name, RegisterPage.of(setOf("display_name")))
         assertEquals(RegisterPage.SignIn, RegisterPage.of(setOf("password", "terms")))
         assertEquals(RegisterPage.Finish, RegisterPage.of(setOf("terms")))
+        assertEquals(RegisterPage.Finish, RegisterPage.of(setOf("sensitive_data")))
         assertEquals(RegisterPage.Finish, RegisterPage.of(setOf("form")))
     }
 
@@ -150,6 +151,7 @@ class RegistrationPagesTest {
         model.submit()
         assertEquals("Du musst mindestens 18 Jahre alt sein, um Mildcrowd zu nutzen.", model.ui.value.fieldError("birth_date"))
         assertEquals(RegisterViewModel.TERMS_REQUIRED, model.ui.value.fieldError("terms"))
+        assertEquals("its own consent, not bundled with the terms", RegisterViewModel.SENSITIVE_DATA_REQUIRED, model.ui.value.fieldError("sensitive_data"))
         assertTrue(transport.requests.none { it.request.method == "POST" })
         model.setBirthDate(LocalDate.of(2008, 11, 3))
         assertNull(model.ui.value.fieldError("birth_date"))

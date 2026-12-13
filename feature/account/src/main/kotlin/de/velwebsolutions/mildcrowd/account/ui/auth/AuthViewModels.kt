@@ -250,7 +250,7 @@ enum class RegisterPage(val title: String, val fields: Set<String>) {
     SignIn("Wie meldest du dich an?", setOf("email", "password")),
 
     /** 1c: birth date and consent, then „Konto anlegen“; also where refusals of no field of 1a or 1b show. */
-    Finish("Fast geschafft", setOf("birth_date", "terms"));
+    Finish("Fast geschafft", setOf("birth_date", "terms", "sensitive_data"));
 
     companion object {
         /** The first page with a field the server refused; refusals of no page's field (`form`) show on 1c. */
@@ -441,7 +441,8 @@ class RegisterViewModel @Inject constructor(private val session: Session, privat
                     birthDate.isAfter(today().minusYears(MIN_AGE)) -> TOO_YOUNG
                     else -> null
                 },
-                "terms" to (if (registration.acceptsTerms) null else TERMS_REQUIRED)
+                "terms" to (if (registration.acceptsTerms) null else TERMS_REQUIRED),
+                "sensitive_data" to (if (registration.acceptsSensitiveData) null else SENSITIVE_DATA_REQUIRED)
             )
         }
         return found.mapNotNull { (field, message) -> message?.let { field to it } }.toMap()
@@ -486,6 +487,9 @@ class RegisterViewModel @Inject constructor(private val session: Session, privat
 
         /** Without the consent; names the documents like the checkbox (the server's CreateNewUser says the same). */
         const val TERMS_REQUIRED = "Bitte akzeptiere die Community-Regeln und die AGB."
+
+        /** Without the Art. 9 consent (the server's CreateNewUser says the same at `sensitive_data`). */
+        const val SENSITIVE_DATA_REQUIRED = "Bitte willige in die Verarbeitung besonderer Angaben ein, damit du Mildcrowd nutzen kannst."
 
         /** `Password::min(10)` of the server, the only password rule. */
         const val PASSWORD_MIN_LENGTH = 10

@@ -64,18 +64,20 @@ class CommonApiTest {
         val form = auth.registrationForm()
         assertEquals(RegistrationForm("website", "form_token", "ft"), form)
         auth.register(
-            Registration("Mira", "mira", "m@example.org", LocalDate.of(2000, 1, 2), "pw", acceptsTerms = true),
+            Registration("Mira", "mira", "m@example.org", LocalDate.of(2000, 1, 2), "pw", acceptsTerms = true, acceptsSensitiveData = true),
             form,
             "Pixel"
         )
         val body = stub.lastBody("auth/register")!!.jsonObject
         assertEquals("2000-01-02", body["birth_date"]!!.jsonPrimitive.content)
         assertEquals("1", body["terms"]!!.jsonPrimitive.content)
+        assertEquals("1", body["sensitive_data"]!!.jsonPrimitive.content)
         assertEquals("", body["website"]!!.jsonPrimitive.content)
         assertEquals("ft", body["form_token"]!!.jsonPrimitive.content)
         assertNull("the password is entered once", body["password_confirmation"])
         auth.register(Registration(), form, "Pixel")
         assertEquals("0", stub.lastBody("auth/register")!!.jsonObject["terms"]!!.jsonPrimitive.content)
+        assertEquals("0", stub.lastBody("auth/register")!!.jsonObject["sensitive_data"]!!.jsonPrimitive.content)
         assertEquals(UsernameAvailability(available = false, suggestion = "mira2"), auth.usernameAvailable("mira"))
         assertEquals("mira", stub.requests.last().request.url.queryParameter("username"))
         assertEquals("Wenn es das Konto gibt, kommt eine Mail.", auth.forgotPassword("m@example.org"))
