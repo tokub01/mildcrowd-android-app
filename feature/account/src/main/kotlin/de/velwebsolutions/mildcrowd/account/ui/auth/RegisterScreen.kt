@@ -400,6 +400,22 @@ private fun FinishPage(ui: RegisterUiState, actions: RegisterActions, onLegal: (
         }
         ui.fieldError("terms")?.let { FieldError(it) }
     }
+    // A consent of its own, never bundled with the terms (Art. 7 Abs. 2, Art. 9 Abs. 2 lit. a DSGVO).
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ConsentCheck(
+            registration.acceptsSensitiveData,
+            { checked -> actions.onEdit { it.copy(acceptsSensitiveData = checked) } },
+            Modifier.testTag("register.sensitive")
+        ) {
+            Text(
+                SENSITIVE_DATA_CONSENT,
+                style = MildcrowdType.Small,
+                color = MildcrowdColors.Ink
+            )
+        }
+        LinkText("Mehr dazu", { onLegal("datenschutz#besondere-daten") }, Modifier.testTag("register.sensitive.more"))
+        ui.fieldError("sensitive_data")?.let { FieldError(it) }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = MildcrowdColors.Ink2, modifier = Modifier.size(18.dp))
         Text(
@@ -573,3 +589,9 @@ private fun NightCard() {
         )
     }
 }
+
+/** The wording of the web form's consent to special categories (Art. 9 Abs. 2 lit. a DSGVO). */
+internal const val SENSITIVE_DATA_CONSENT =
+    "Ich willige ausdrücklich ein, dass Mildcrowd besondere Angaben über mich – etwa zu Gesundheit, Religion, politischer " +
+        "Meinung oder sexueller Orientierung –, die ich selbst in Posts, im Profil oder in Crowds mache, speichert und den " +
+        "Menschen zeigt, die ich dafür auswähle (Art. 9 Abs. 2 lit. a DSGVO). Widerrufen kann ich jederzeit."

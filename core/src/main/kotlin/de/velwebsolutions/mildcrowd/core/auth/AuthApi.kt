@@ -54,7 +54,9 @@ data class Registration(
     val email: String = "",
     val birthDate: LocalDate = LocalDate.now().minusYears(20),
     val password: String = "",
-    val acceptsTerms: Boolean = false
+    val acceptsTerms: Boolean = false,
+    /** The separate explicit consent for special categories the member shares (Art. 9 Abs. 2 lit. a DSGVO). */
+    val acceptsSensitiveData: Boolean = false
 )
 
 /** Answer of `auth/username-available`: free, or taken with the first free numbered [suggestion] (null if none is). */
@@ -199,6 +201,7 @@ class RemoteAuthApi(client: ApiClient) : AuthApi {
             "birth_date" to MildcrowdJson.formatDay(registration.birthDate),
             "password" to registration.password,
             "terms" to if (registration.acceptsTerms) "1" else "0",
+            "sensitive_data" to if (registration.acceptsSensitiveData) "1" else "0",
             "device_name" to deviceName,
             form.honeypotField to "",
             form.tokenField to form.formToken

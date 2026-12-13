@@ -234,7 +234,7 @@ class AccountEdgeCasesTest {
         ForgotPasswordViewModel(auth).send()
         val register = RegisterViewModel(session, auth)
         register.setBirthDate(java.time.LocalDate.of(2000, 1, 1))
-        register.edit { it.copy(acceptsTerms = true) }
+        register.edit { it.copy(acceptsTerms = true, acceptsSensitiveData = true) }
         register.submit()
         assertTrue("without a form nothing is sent", transport.requests.none { it.path == "auth/register" && it.request.method == "POST" })
         assertEquals(ApiError.Server(500, "Server Error"), register.ui.value.error)
