@@ -154,7 +154,7 @@ class RegistrationPagesTest {
         assertEquals(
             "its own consent, not bundled with the terms",
             RegisterViewModel.SENSITIVE_DATA_REQUIRED,
-            model.ui.value.fieldError("sensitive_data"),
+            model.ui.value.fieldError("sensitive_data")
         )
         assertTrue(transport.requests.none { it.request.method == "POST" })
         model.setBirthDate(LocalDate.of(2008, 11, 3))
