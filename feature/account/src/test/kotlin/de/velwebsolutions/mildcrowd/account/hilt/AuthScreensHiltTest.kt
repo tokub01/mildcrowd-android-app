@@ -134,8 +134,11 @@ class AuthScreensHiltTest : HiltScreenTest() {
         compose.onNodeWithTag("register.birthDate").tap()
         compose.onNodeWithTag("register.birthDate.take").press()
         compose.onNodeWithTag("register.terms").tap()
+        compose.onNodeWithTag("register.sensitive").tap()
         listOf("Community-Regeln", "AGB", "Datenschutz").forEach { compose.onNodeWithText(it).tap() }
-        assertEquals(3, web.size)
+        compose.onNodeWithTag("register.sensitive.more").tap()
+        assertEquals(4, web.size)
+        assertTrue("the consent links to its section", web.last().endsWith("datenschutz#besondere-daten"))
         compose.onNodeWithTag("register.submit").tap()
         // The refused username leads back to page 1a.
         waitForText("Dieser Benutzername ist schon vergeben.")
@@ -261,6 +264,7 @@ class AuthScreensHiltTest : HiltScreenTest() {
         compose.onNodeWithTag("register.birthDate").tap()
         compose.onNodeWithTag("register.birthDate.take").press()
         compose.onNodeWithTag("register.terms").tap()
+        compose.onNodeWithTag("register.sensitive").tap()
         compose.onNodeWithTag("register.submit").tap()
         waitForText("Dieser Name ist nicht erlaubt.")
         waitForText("Dieser Benutzername ist nicht erlaubt.")
