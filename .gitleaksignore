@@ -1,0 +1,20 @@
+# Checked on 2026-12-22: test vectors, sample values and variable names, no real secrets.
+121995ba93d47fa34ae02c6f00cba76509492ab1:feature/membership/src/test/kotlin/de/velwebsolutions/oasis/membership/Fixtures.kt:generic-api-key:27
+961db41f673db31c53aa4b38f57a52fa02d91ffc:chat-crypto/src/test/resources/fixtures/attachment-vectors.json:generic-api-key:15
+961db41f673db31c53aa4b38f57a52fa02d91ffc:chat-crypto/src/test/resources/fixtures/attachment-vectors.json:generic-api-key:23
+961db41f673db31c53aa4b38f57a52fa02d91ffc:chat-crypto/src/test/resources/fixtures/attachment-vectors.json:generic-api-key:7
+98e55f12cd545b4ece59f91574a54cdcf2c7dc38:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:133
+98e55f12cd545b4ece59f91574a54cdcf2c7dc38:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:150
+98e55f12cd545b4ece59f91574a54cdcf2c7dc38:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:153
+98e55f12cd545b4ece59f91574a54cdcf2c7dc38:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:65
+98e55f12cd545b4ece59f91574a54cdcf2c7dc38:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:73
+98e55f12cd545b4ece59f91574a54cdcf2c7dc38:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:82
+c689fc14f8589e1bfd815fae0bfebb31f40ed4d3:feature/chat/src/test/kotlin/de/velwebsolutions/oasis/chat/ChatRepositoryTest.kt:generic-api-key:134
+d91c8d0f5b8854322a021730ad0c5d4bb23ee6d5:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:133
+d91c8d0f5b8854322a021730ad0c5d4bb23ee6d5:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:150
+d91c8d0f5b8854322a021730ad0c5d4bb23ee6d5:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:153
+d91c8d0f5b8854322a021730ad0c5d4bb23ee6d5:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:65
+d91c8d0f5b8854322a021730ad0c5d4bb23ee6d5:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:73
+d91c8d0f5b8854322a021730ad0c5d4bb23ee6d5:chat-crypto/src/test/resources/fixtures/js-vectors.json:generic-api-key:82
+df97bb985def2d5524239adf85626044d7246787:feature/membership/src/test/kotlin/de/velwebsolutions/oasis/membership/Fixtures.kt:generic-api-key:28
+ede14465ea067c043b1f1ac978bddf25223fd6c7:feature/account/src/test/resources/fixtures/devices.json:generic-api-key:19
