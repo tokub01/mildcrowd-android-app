@@ -12,11 +12,14 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
 import de.velwebsolutions.mildcrowd.account.ui.components.ScopedViewModels
+import de.velwebsolutions.mildcrowd.account.ui.components.saveExport
 import de.velwebsolutions.mildcrowd.account.ui.components.writeFile
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,6 +49,17 @@ class AccountComponentsTest {
             }
         )
         assertFalse("a full disk", writeFile(app.contentResolver, broken, byteArrayOf(1)))
+    }
+
+    @Test
+    fun aSavedExportSaysNothingAndARefusedOneIsReported() = runTest {
+        val messages = mutableListOf<String>()
+        val file = File(app.cacheDir, "saved.zip")
+        saveExport(app.contentResolver, Uri.fromFile(file), byteArrayOf(1, 2)) { messages += it }
+        assertArrayEquals(byteArrayOf(1, 2), file.readBytes())
+        assertEquals(emptyList<String>(), messages)
+        saveExport(app.contentResolver, Uri.parse("content://nowhere/x"), byteArrayOf(1)) { messages += it }
+        assertEquals(listOf("Die Datei konnte nicht gespeichert werden."), messages)
     }
 
     class Plain : ViewModel()

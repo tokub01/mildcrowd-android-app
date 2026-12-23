@@ -158,6 +158,8 @@ class AuthScreensHiltTest : HiltScreenTest() {
         stub("GET", "auth/register", """{"message":"Server Error"}""", status = 500)
         compose.onNodeWithTag("register.submit").tap()
         compose.waitUntil(15_000) { transport.requests.count { it.path == "auth/register" && it.request.method == "POST" } == 3 }
+        // The refusal keeps the page; going back before it arrives would be undone by it.
+        waitForText("Server Error", substring = true)
         assertNull("the password is entered once", transport.lastBody("auth/register")?.jsonObject?.get("password_confirmation"))
         compose.onNodeWithTag("register.back").tap()
         compose.onNodeWithTag("register.back").tap()
