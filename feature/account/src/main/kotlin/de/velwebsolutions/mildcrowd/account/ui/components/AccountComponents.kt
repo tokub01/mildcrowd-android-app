@@ -265,6 +265,12 @@ internal fun writeFile(resolver: ContentResolver, uri: Uri, bytes: ByteArray): B
     }
 }
 
+/** Writes the export off the main thread; [failed] gets the message when the storage refuses. */
+internal suspend fun saveExport(resolver: ContentResolver, uri: Uri, bytes: ByteArray, failed: (String) -> Unit) {
+    val saved = withContext(Dispatchers.IO) { writeFile(resolver, uri, bytes) }
+    if (!saved) failed("Die Datei konnte nicht gespeichert werden.")
+}
+
 /**
  * „Daten herunterladen“ (the web's direct download of `mildcrowd-daten.zip`): fetches the ZIP, then lets the member save it
  * where they like (the system's file picker). Used in Einstellungen and on the lock screen. The ZIP can be large
@@ -279,10 +285,7 @@ fun DataExportButton(download: suspend () -> ByteArray, failed: (String) -> Unit
         // Nothing to save when the picker was cancelled, or when it answers a recreated screen that lost the file.
         val bytes = file
         if (uri == null || bytes == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val saved = withContext(Dispatchers.IO) { writeFile(context.contentResolver, uri, bytes) }
-            if (!saved) failed("Die Datei konnte nicht gespeichert werden.")
-        }
+        scope.launch { saveExport(context.contentResolver, uri, bytes, failed) }
     }
     if (file != null) {
         MildcrowdButton("ZIP-Datei sichern", {

@@ -12,11 +12,13 @@ import de.velwebsolutions.mildcrowd.core.model.failing
 import de.velwebsolutions.mildcrowd.core.model.refreshing
 import de.velwebsolutions.mildcrowd.core.network.ApiError
 import javax.inject.Inject
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The „Handynummer“ block of /app/einstellungen. */
 data class PhoneNumberUiState(
@@ -96,7 +98,8 @@ class PhoneNumberViewModel @Inject constructor(private val repository: AccountRe
             show(repository.confirmPhone(code))
             mutableUi.update { it.copy(code = "", message = CONFIRMED) }
             // The phone step ends here: with the confirmed number the app moves on to "Mitglied werden" or the tabs.
-            session.refreshMe()
+            // The confirmed code takes the button away, and its coroutine scope with it: the reload has to outlive both.
+            withContext(NonCancellable) { session.refreshMe() }
         }, ::handle)
     }
 

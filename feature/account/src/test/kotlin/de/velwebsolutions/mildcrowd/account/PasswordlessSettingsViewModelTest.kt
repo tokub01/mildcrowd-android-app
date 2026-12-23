@@ -21,6 +21,7 @@ import de.velwebsolutions.mildcrowd.core.network.ApiError
 import de.velwebsolutions.mildcrowd.testing.MainDispatcherRule
 import de.velwebsolutions.mildcrowd.testing.StubTransport
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -445,5 +446,27 @@ class PasswordlessSettingsViewModelTest {
         assertTrue(transport.requests.any { it.path == "auth/me" })
         model.signOut()
         assertEquals(SessionState.SignedOut, session.state.value)
+    }
+
+    @Test
+    fun theConfirmedNumberMovesTheAppOnAlthoughItsButtonIsGone() = runTest {
+        val transport = StubTransport()
+            .stub("GET", "account/phone", PasswordlessFixtures.phone(pending = "+49 176 ••• 78"))
+            .stub("POST", "account/phone/confirm", PasswordlessFixtures.phone(number = "+49 176 ••• 78"))
+            .stub("GET", "auth/me", """{"data":${Fixtures.ME}}""")
+        val session = session(transport, backgroundScope, token = "t")
+        session.update(HiltScreenTest.MIRA.copy(phoneVerified = false))
+        val model = PhoneNumberViewModel(repository(transport), session)
+        model.ui.first { it.state is Loadable.Loaded }
+        model.setCode("123456")
+        val button = launch(start = CoroutineStart.LAZY) { model.confirm() }
+        // The button leaves the screen with the confirmed number and takes its coroutine scope with it.
+        backgroundScope.launch(main.dispatcher) {
+            model.ui.first { it.status?.phoneNumber != null }
+            button.cancel()
+        }
+        button.join()
+        assertTrue(button.isCancelled)
+        assertEquals("me is reloaded all the same", true, session.me?.phoneVerified)
     }
 }
