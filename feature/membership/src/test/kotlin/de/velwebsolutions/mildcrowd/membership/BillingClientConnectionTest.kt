@@ -37,6 +37,9 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryProductDetailsResult
 import com.android.billingclient.api.QueryPurchasesParams
+import com.android.billingclient.api.SubscriptionManagementActionFlowParams
+import com.android.billingclient.api.SubscriptionManagementActionFlowParams.SubscriptionManagementAction
+import com.android.billingclient.api.SubscriptionManagementActionFlowResponseListener
 import de.velwebsolutions.mildcrowd.membership.billing.BillingClientConnection
 import de.velwebsolutions.mildcrowd.membership.billing.BillingPeriod
 import de.velwebsolutions.mildcrowd.membership.billing.PlayBillingConnection
@@ -171,6 +174,12 @@ class BillingClientConnectionTest {
         override fun isAlternativeBillingOnlyAvailableAsync(l: AlternativeBillingOnlyAvailabilityListener) = Unit
         override fun isBillingProgramAvailableAsync(program: Int, l: BillingProgramAvailabilityListener) = Unit
         override fun isExternalOfferAvailableAsync(l: ExternalOfferAvailabilityListener) = Unit
+        override fun getSupportedSubscriptionManagementActions(): Set<SubscriptionManagementAction> = emptySet()
+        override fun launchSubscriptionManagementActionFlow(
+            a: Activity,
+            p: SubscriptionManagementActionFlowParams,
+            l: SubscriptionManagementActionFlowResponseListener
+        ) = Unit
         override fun launchExternalLink(a: Activity, p: LaunchExternalLinkParams, l: LaunchExternalLinkResponseListener) = Unit
         override fun showBillingProgramInformationDialog(
             a: Activity,
