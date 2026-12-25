@@ -55,7 +55,7 @@ dependencies {
 
 kover {
     // The modules set their own filters (build-logic, configureKover); the merged report uses the same ones.
-    useJacoco("0.8.15")
+    useJacoco("0.8.16")
     currentProject.createVariant("mildcrowd") {}
     currentProject.createVariant("mildcrowdLogic") {}
     reports.filters.excludes {
