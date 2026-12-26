@@ -68,7 +68,7 @@ internal fun Project.configureKover(sourceVariant: String) {
     extensions.configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension>("kover") {
         // JaCoCo filters the bytecode the Kotlin and Compose compilers add (null checks, default arguments, when-tables,
         // the $changed bookkeeping of composables), so lines and branches measure the code as written.
-        useJacoco("0.8.15")
+        useJacoco("0.8.16")
         currentProject.createVariant("mildcrowd") { add(sourceVariant) }
         currentProject.createVariant("mildcrowdLogic") { add(sourceVariant) }
         reports.filters.excludes {
