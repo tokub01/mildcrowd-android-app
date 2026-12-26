@@ -126,6 +126,23 @@ class PlayBillingGatewayTest {
     }
 
     @Test
+    fun `the error reports name what Play answered when memberships are missing`() {
+        val all = Fixtures.playCatalogue
+        assertNull(PlayBillingGateway.missing(6, PlayBillingConnection.Answer(BillingResponseCode.OK, all)))
+        assertEquals(
+            "Google Play named 5 of 6 memberships: 0 mildcrowd.maezen.jahr: status 3",
+            PlayBillingGateway.missing(
+                6,
+                PlayBillingConnection.Answer(BillingResponseCode.OK, all.dropLast(1), "mildcrowd.maezen.jahr: status 3")
+            )
+        )
+        assertEquals(
+            "Google Play named 0 of 6 memberships: ${BillingResponseCode.BILLING_UNAVAILABLE}",
+            PlayBillingGateway.missing(6, PlayBillingConnection.Answer(BillingResponseCode.BILLING_UNAVAILABLE, emptyList()))
+        )
+    }
+
+    @Test
     fun `a purchase waits for Play's answer and carries the account token`() = runTest {
         gateway.products(Catalogue.ids)
         val outcome = async { gateway.purchase(activity, mittendrin, "account-token") }

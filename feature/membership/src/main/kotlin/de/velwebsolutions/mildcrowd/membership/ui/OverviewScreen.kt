@@ -256,8 +256,8 @@ fun StatusCard(overview: MembershipOverview, onSubscriptionManaged: () -> Unit =
     }
 }
 
-/** Buying in the app needs the server's switch for Google Play subscriptions (`google.available`). */
-private val MembershipOverview.canBuy: Boolean get() = google?.available == true
+/** Buying in the app needs the launch (`checkout_enabled`) and the server's switch for Google Play (`google.available`). */
+private val MembershipOverview.canBuy: Boolean get() = checkoutEnabled && google?.available == true
 
 /** A membership billed by a store: changed and cancelled there, not here. */
 data class StoreManagement(val hint: String, val manageUrl: String?, val tag: String)
@@ -389,8 +389,14 @@ private fun ExpiredStatus(overview: MembershipOverview) {
     val navigator = LocalNavigator.current
     StatusPill("Noch keine Mitgliedschaft", Icons.Outlined.Lock, Modifier.testTag("membership.expired"), StatusTone.Sun)
     Text(
-        "Mildcrowd ist werbefrei und wird von den Mitgliedern getragen, deshalb gibt es keinen kostenlosen Zugang. Wähle deinen Beitrag, " +
-            "dann geht es los. Bis dahin kannst du in den Einstellungen deine Daten herunterladen oder dein Konto löschen.",
+        // Before the launch nothing is sold yet, so the text offers no choice (status.blade.php says the same on the web).
+        if (overview.checkoutEnabled) {
+            "Mildcrowd ist werbefrei und wird von den Mitgliedern getragen, deshalb gibt es keinen kostenlosen Zugang. Wähle deinen " +
+                "Beitrag, dann geht es los. Bis dahin kannst du in den Einstellungen deine Daten herunterladen oder dein Konto löschen."
+        } else {
+            "Mildcrowd ist werbefrei und wird von den Mitgliedern getragen. Mitglied werden kannst du ab dem Start von Mildcrowd. " +
+                "Bis dahin kannst du in den Einstellungen deine Daten herunterladen oder dein Konto löschen."
+        },
         style = MildcrowdType.Body,
         color = MildcrowdColors.Ink
     )

@@ -58,6 +58,8 @@ data class CheckoutUiState(
     val error: String? = null,
     /** The member already pays (website, Apple or Google Play); a second subscription would charge twice. */
     val alreadyMember: AlreadyMember? = null,
+    /** Nothing is sold before the launch (`checkout_enabled` false), on the website either. */
+    val beforeLaunch: Boolean = false,
     /** False while the server does not take Google Play purchases (`google.available`): the prices show, buying is off. */
     val canPurchase: Boolean = false
 )
@@ -97,15 +99,30 @@ class PlayCheckoutViewModel @Inject constructor(
                 google?.managedByGoogle == true -> AlreadyMember.Google
                 else -> AlreadyMember.Web
             }
-            val offers = if (google == null || alreadyMember != null) emptyList() else offers(google.products)
+            val beforeLaunch = !overview.checkoutEnabled
+            val offers = if (google == null || alreadyMember != null || beforeLaunch) emptyList() else offers(google.products)
             mutableState.update {
-                it.copy(offers = Loadable.Loaded(offers), alreadyMember = alreadyMember, canPurchase = google?.available == true)
+                it.copy(
+                    offers = Loadable.Loaded(offers),
+                    alreadyMember = alreadyMember,
+                    beforeLaunch = beforeLaunch,
+                    canPurchase = google?.available == true && !beforeLaunch
+                )
             }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
             mutableState.update { it.copy(offers = it.offers.failing(error)) }
         }
+    }
+
+    /**
+     * Back in the foreground: loads again while there is nothing to buy. Google Play may have had no answer before (its
+     * service was still starting, or nobody was signed in to the Play Store), and without a membership this screen stays
+     * open as long as the app runs, so nothing else would ask again.
+     */
+    fun resumed() {
+        if (mutableState.value.offers.valueOrNull?.isEmpty() == true) viewModelScope.launch { load() }
     }
 
     /** The server's products with Play's details, one offer per tier in the server's order; tiers Play does not know are left out. */
