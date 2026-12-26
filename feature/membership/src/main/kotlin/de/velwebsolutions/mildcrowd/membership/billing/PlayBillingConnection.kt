@@ -32,6 +32,6 @@ interface PlayBillingConnection {
     /** The subscriptions Play knows for the signed-in Google account. */
     suspend fun purchases(): Answer<List<PlayPurchase>>
 
-    /** A response code with the data Play sent along. */
-    data class Answer<T>(val responseCode: Int, val value: T)
+    /** A response code with the data Play sent along; [explanation] is what Play says about it, for the error reports. */
+    data class Answer<T>(val responseCode: Int, val value: T, val explanation: String = "")
 }

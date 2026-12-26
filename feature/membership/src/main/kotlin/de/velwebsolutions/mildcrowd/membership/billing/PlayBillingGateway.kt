@@ -3,6 +3,7 @@ package de.velwebsolutions.mildcrowd.membership.billing
 import android.app.Activity
 import android.util.Log
 import com.android.billingclient.api.BillingClient.BillingResponseCode
+import de.velwebsolutions.mildcrowd.core.diagnostics.ClientErrors
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,7 +20,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * [BillingGateway] with Google Play Billing: one [PlayBillingConnection] for the app, connected on first use. Every
- * failure – no Play Store on the device, not signed in, service gone – ends as "not available", never as a crash.
+ * failure – no Play Store on the device, not signed in, service gone – ends as "not available", never as a crash; the
+ * test builds report what Play answered ([ClientErrors]).
  */
 @Singleton
 class PlayBillingGateway @Inject constructor(private val connection: PlayBillingConnection) : BillingGateway {
@@ -40,6 +42,7 @@ class PlayBillingGateway @Inject constructor(private val connection: PlayBilling
     override suspend fun products(ids: List<String>): List<PlayProduct>? {
         if (!connected()) return null
         val answer = guarded { connection.products(ids) } ?: return null
+        missing(ids.size, answer)?.let { ClientErrors.caught(IllegalStateException(it)) }
         if (answer.responseCode != BillingResponseCode.OK) return null
         answer.value.forEach { known += it.id }
         return answer.value
@@ -82,12 +85,15 @@ class PlayBillingGateway @Inject constructor(private val connection: PlayBilling
 
     /** Whether Play Billing is connected, connecting first when needed (at most [CONNECT_TIMEOUT_MS]). */
     private suspend fun connected(): Boolean = lock.withLock {
-        guarded { connection.isReady } == true || withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+        if (guarded { connection.isReady } == true) return@withLock true
+        val ready = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
             suspendCancellableCoroutine { continuation ->
                 val started = guarded { connection.connect { ready -> if (continuation.isActive) continuation.resume(ready) } }
                 if (started == null && continuation.isActive) continuation.resume(false)
             }
-        } == true
+        }
+        if (ready == null) ClientErrors.caught(IllegalStateException("Google Play Billing did not answer within $CONNECT_TIMEOUT_MS ms"))
+        ready == true
     }
 
     private inline fun <T> guarded(call: () -> T): T? = try {
@@ -96,6 +102,7 @@ class PlayBillingGateway @Inject constructor(private val connection: PlayBilling
         throw error
     } catch (error: RuntimeException) {
         Log.w(TAG, "Google Play Billing call failed", error)
+        ClientErrors.caught(error)
         null
     }
 
@@ -108,6 +115,14 @@ class PlayBillingGateway @Inject constructor(private val connection: PlayBilling
 
         /** Play's limit for the obfuscated account id; longer ids are not sent. */
         const val MAX_ACCOUNT_ID = 64
+
+        /** What Play answered when it named fewer than the [asked] memberships; null when it named them all. */
+        fun missing(asked: Int, answer: PlayBillingConnection.Answer<List<PlayProduct>>): String? =
+            if (answer.responseCode == BillingResponseCode.OK && answer.value.size == asked) {
+                null
+            } else {
+                "Google Play named ${answer.value.size} of $asked memberships: ${answer.responseCode} ${answer.explanation}".trim()
+            }
 
         /** How a purchase flow ended, from Play's response code and the purchases it reported (null: not launched). */
         fun outcome(responseCode: Int?, purchases: List<PlayPurchase>): PurchaseOutcome = when (responseCode) {
