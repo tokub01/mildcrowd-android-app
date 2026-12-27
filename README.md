@@ -59,4 +59,7 @@ einem Emulator. Die CI (`.github/workflows/ci.yml`) macht beides.
 - **Google Play Billing:** Die App verkauft die Mitgliedschaft als Play-Abo (gleiche Stufen und Preise wie Web und iOS,
   `PlayProducts.kt`). Der Server prüft und bestätigt jeden Kauf bei Google (`GooglePurchaseController`,
   `docs/mildcrowd-membership.md` „Google Play“) – nur, solange dort `MILDCROWD_GOOGLE_PLAY` an ist; sonst zeigt der Checkout,
-  dass Mitgliedschaften in der App gerade nicht abgeschlossen werden können.
+  dass Mitgliedschaften in der App gerade nicht abgeschlossen werden können. Vor dem Start
+  (`MILDCROWD_CHECKOUT_ENABLED=false`) sagt er stattdessen, dass man ab dem Start Mitglied werden kann. Nennt Google keine
+  Abos, fragt der Checkout beim nächsten Öffnen der App neu, und die Testversionen melden Googles Antwort an den
+  Staging-Server (Admin → Fehler, „Android-App“).

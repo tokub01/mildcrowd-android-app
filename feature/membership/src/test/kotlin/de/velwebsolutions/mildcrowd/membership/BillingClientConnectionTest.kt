@@ -40,6 +40,7 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.SubscriptionManagementActionFlowParams
 import com.android.billingclient.api.SubscriptionManagementActionFlowParams.SubscriptionManagementAction
 import com.android.billingclient.api.SubscriptionManagementActionFlowResponseListener
+import com.android.billingclient.api.UnfetchedProduct
 import de.velwebsolutions.mildcrowd.membership.billing.BillingClientConnection
 import de.velwebsolutions.mildcrowd.membership.billing.BillingPeriod
 import de.velwebsolutions.mildcrowd.membership.billing.PlayBillingConnection
@@ -137,13 +138,15 @@ class BillingClientConnectionTest {
     private class FakeClient(val listener: PurchasesUpdatedListener) : BillingClient() {
         var code = BillingClient.BillingResponseCode.OK
         var details: List<ProductDetails> = emptyList()
+        var missing: List<UnfetchedProduct> = emptyList()
+        var message = ""
         var launches = 0
-        private fun result() = BillingResult.newBuilder().setResponseCode(code).build()
+        private fun result() = BillingResult.newBuilder().setResponseCode(code).setDebugMessage(message).build()
 
         override fun isReady() = true
         override fun startConnection(listener: BillingClientStateListener) = listener.onBillingSetupFinished(result())
         override fun queryProductDetailsAsync(params: QueryProductDetailsParams, listener: ProductDetailsResponseListener) =
-            listener.onProductDetailsResponse(result(), QueryProductDetailsResult.create(details, emptyList()))
+            listener.onProductDetailsResponse(result(), QueryProductDetailsResult.create(details, missing))
         override fun queryPurchasesAsync(params: QueryPurchasesParams, listener: PurchasesResponseListener) =
             listener.onQueryPurchasesResponse(
                 result(),
@@ -200,6 +203,15 @@ class BillingClientConnectionTest {
         client.details = listOf(details(offer(null, "base-token", "5,00 € " to "P1M")), details(""))
         val products = connection.products(listOf(Catalogue.MITTENDRIN_MONTHLY))
         assertEquals(listOf(Catalogue.MITTENDRIN_MONTHLY), products.value.map { it.id })
+        assertEquals("", products.explanation)
+        client.missing = listOf(UnfetchedProduct.fromJson("""{"productId":"${Catalogue.MAEZEN_YEARLY}","type":"subs","statusCode":3}"""))
+        client.message = "Not for this account"
+        assertEquals(
+            "Not for this account, ${Catalogue.MAEZEN_YEARLY}: status 3",
+            connection.products(listOf(Catalogue.MITTENDRIN_MONTHLY, Catalogue.MAEZEN_YEARLY)).explanation
+        )
+        client.missing = emptyList()
+        client.message = ""
         client.details = emptyList()
         client.code = BillingClient.BillingResponseCode.ERROR
         assertEquals(BillingClient.BillingResponseCode.ERROR, connection.products(listOf(Catalogue.MITTENDRIN_MONTHLY)).responseCode)

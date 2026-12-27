@@ -274,6 +274,17 @@ class MembershipUiTest {
     }
 
     @Test
+    fun `before the launch the overview names it instead of a choice`() {
+        overview(Fixtures.overview(Fixtures.beforeLaunchOverview))
+        compose.onNodeWithText(
+            "Mildcrowd ist werbefrei und wird von den Mitgliedern getragen. Mitglied werden kannst du ab dem Start von Mildcrowd. " +
+                "Bis dahin kannst du in den Einstellungen deine Daten herunterladen oder dein Konto löschen."
+        ).assertIsDisplayed()
+        compose.onNodeWithTag("membership.choose").assertDoesNotExist()
+        shot("overview-before-launch")
+    }
+
+    @Test
     fun `states without their details show only the card`() {
         overview(subscription.copy(subscription = null))
         compose.onNodeWithTag("membership.active").assertDoesNotExist()
@@ -504,16 +515,24 @@ class MembershipUiTest {
     @Test
     fun `members are not sold a second membership, and nothing to buy says so`() {
         var state by mutableStateOf(CheckoutUiState(Loadable.Loaded(emptyList()), alreadyMember = AlreadyMember.Web))
-        show { PlayCheckoutContent(state, {}, {}, {}, {}) }
+        var asked = 0
+        show { PlayCheckoutContent(state, { asked++ }, {}, {}, {}) }
         compose.onNodeWithText("Du bist schon Mitglied. Deine Mitgliedschaft läuft über die Website; eine zweite brauchst du nicht.")
             .assertIsDisplayed()
         shot("checkout-member")
         state = CheckoutUiState(Loadable.Loaded(emptyList()), alreadyMember = AlreadyMember.Apple)
         compose.onNodeWithText("Du bist schon Mitglied. Deine Mitgliedschaft läuft über deine Apple-ID; eine zweite brauchst du nicht.")
             .assertIsDisplayed()
+        state = CheckoutUiState(Loadable.Loaded(emptyList()), beforeLaunch = true)
+        compose.onNodeWithText("Mitglied werden kannst du ab dem Start von Mildcrowd.").assertIsDisplayed()
+        compose.onNodeWithTag("checkout.retry").assertDoesNotExist()
+        shot("checkout-before-launch")
         state = CheckoutUiState(Loadable.Loaded(emptyList()))
         compose.onNodeWithTag("checkout.unavailable").assertIsDisplayed()
         shot("checkout-unavailable")
+        compose.onNodeWithTag("checkout.retry").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, asked)
         state = CheckoutUiState(Loadable.Loading)
         shot("checkout-loading")
     }

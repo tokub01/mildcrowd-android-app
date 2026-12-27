@@ -198,6 +198,32 @@ class PlayCheckoutTest {
     }
 
     @Test
+    fun `before the launch nothing is offered although Google Play would sell`() = runTest {
+        val gateway = FakeBillingGateway(outcome = PurchaseOutcome.Purchased(listOf(Fixtures.purchase())))
+        val viewModel = checkout(gateway, overview = Fixtures.beforeLaunchOverview)
+        assertTrue(viewModel.state.value.beforeLaunch)
+        assertEquals(emptyList<Any>(), viewModel.state.value.offers.valueOrNull)
+        assertFalse(viewModel.purchase(null, Fixtures.product(Catalogue.MITTENDRIN_MONTHLY, "5,00 €")))
+        assertTrue("Play's sheet is not even opened", gateway.purchased.isEmpty())
+    }
+
+    @Test
+    fun `back in the app the checkout asks Google Play again while it has nothing to sell`() = runTest {
+        val repository = FakeMembershipRepository().apply { overview = Result.success(Fixtures.overview(Fixtures.noMembershipOverview)) }
+        val gateway = FakeBillingGateway(catalogue = null)
+        val viewModel = PlayCheckoutViewModel(repository, gateway, PlayDelivery(repository), events, Fixtures.session())
+        assertEquals(emptyList<Any>(), viewModel.state.value.offers.valueOrNull)
+
+        gateway.catalogue = Fixtures.playCatalogue
+        viewModel.resumed()
+        assertEquals(3, viewModel.state.value.offers.valueOrNull?.size)
+
+        val asked = repository.overviewCalls
+        viewModel.resumed()
+        assertEquals("with offers on the screen nothing loads again", asked, repository.overviewCalls)
+    }
+
+    @Test
     fun `restore sends the account's purchases, says when there are none, and shows refusals`() = runTest {
         val empty = checkout()
         empty.restore()
@@ -251,6 +277,9 @@ class PlayCheckoutTest {
         val failed = PlayCheckoutViewModel(failing, FakeBillingGateway(), PlayDelivery(failing), events, Fixtures.session())
         failed.load()
         assertTrue(failed.state.value.offers is Loadable.Failed)
+        val asked = failing.overviewCalls
+        failed.resumed()
+        assertEquals("the error page has its own button", asked, failing.overviewCalls)
 
         val cancelled = FakeMembershipRepository().apply { overview = Result.failure(CancellationException("left")) }
         val cancelling = PlayCheckoutViewModel(cancelled, FakeBillingGateway(), PlayDelivery(cancelled), events, Fixtures.session())

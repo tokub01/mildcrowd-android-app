@@ -23,6 +23,8 @@ data class MembershipOverview(
     val apple: Apple? = null,
     /** In-app subscriptions through Google Play (`google` of MembershipResource); null from servers before they existed. */
     val google: Google? = null,
+    /** Whether memberships are sold already (`checkout_enabled`): false before the launch, true from servers before the field. */
+    val checkoutEnabled: Boolean = true,
     /** What the tier allows (TierFeatures); empty from servers before the tiers. */
     val features: MembershipPerks.Features = MembershipPerks.Features(),
     /**
