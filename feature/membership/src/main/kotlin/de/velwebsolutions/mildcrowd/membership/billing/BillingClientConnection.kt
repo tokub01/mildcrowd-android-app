@@ -12,8 +12,10 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.android.billingclient.api.UnfetchedProduct
 import com.android.billingclient.api.queryPurchasesAsync
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.velwebsolutions.mildcrowd.core.diagnostics.ClientErrors
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,13 +59,15 @@ class BillingClientConnection internal constructor(
             QueryProductDetailsParams.Product.newBuilder().setProductId(it).setProductType(BillingClient.ProductType.SUBS).build()
         }
         val params = QueryProductDetailsParams.newBuilder().setProductList(products).build()
-        val (code, list) = suspendCoroutine { continuation ->
-            client.queryProductDetailsAsync(params) { result, found ->
-                continuation.resume(result.responseCode to found.productDetailsList)
-            }
+        val (result, found) = suspendCoroutine { continuation ->
+            client.queryProductDetailsAsync(params) { result, found -> continuation.resume(result to found) }
         }
-        list.forEach { details[it.productId] = it }
-        return PlayBillingConnection.Answer(code, list.mapNotNull(::playProduct))
+        found.productDetailsList.forEach { details[it.productId] = it }
+        return PlayBillingConnection.Answer(
+            result.responseCode,
+            found.productDetailsList.mapNotNull(::playProduct),
+            playExplanation(result, found.unfetchedProductList)
+        )
     }
 
     override fun launch(activity: Activity, productId: String, offerToken: String, accountId: String?): Int {
@@ -82,9 +86,18 @@ class BillingClientConnection internal constructor(
     }
 }
 
-/** Play's connection callbacks as "ready or not": only a finished setup with OK is ready. */
+/**
+ * Play's connection callbacks as "ready or not": only a finished setup with OK is ready. The test builds report the
+ * reason of any other one (ClientErrors); on the phone the checkout only says that nothing can be bought right now.
+ */
 internal fun stateListener(onReady: (Boolean) -> Unit) = object : BillingClientStateListener {
-    override fun onBillingSetupFinished(result: BillingResult) = onReady(result.responseCode == BillingClient.BillingResponseCode.OK)
+    override fun onBillingSetupFinished(result: BillingResult) {
+        val ready = result.responseCode == BillingClient.BillingResponseCode.OK
+        if (!ready) {
+            ClientErrors.caught(IllegalStateException("Google Play Billing did not set up: ${result.responseCode} ${result.debugMessage}"))
+        }
+        onReady(ready)
+    }
 
     override fun onBillingServiceDisconnected() = onReady(false)
 }
@@ -106,6 +119,12 @@ internal fun playProduct(details: ProductDetails): PlayProduct? {
         offerToken = offer.offerToken
     )
 }
+
+/** What Play says about a product answer: its debug message and the status of every product it left out. */
+internal fun playExplanation(result: BillingResult, missing: List<UnfetchedProduct>): String =
+    (listOfNotNull(result.debugMessage) + missing.map { "${it.productId}: status ${it.statusCode}" })
+        .filter(String::isNotEmpty)
+        .joinToString()
 
 /** A purchase as the membership handles it. */
 internal fun playPurchase(purchase: Purchase) = PlayPurchase(

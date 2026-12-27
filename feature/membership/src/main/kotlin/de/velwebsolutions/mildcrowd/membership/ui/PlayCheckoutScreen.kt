@@ -28,6 +28,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.velwebsolutions.mildcrowd.design.components.AsyncMildcrowdButton
 import de.velwebsolutions.mildcrowd.design.components.Banner
@@ -55,6 +57,7 @@ fun PlayCheckoutScreen(viewModel: PlayCheckoutViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val activity = LocalContext.current.findActivity()
     val navigator = LocalNavigator.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.resumed() }
     PlayCheckoutContent(
         state = state,
         onRetry = viewModel.retry(viewModel::load),
@@ -119,12 +122,28 @@ fun PlayCheckoutContent(
                         modifier = Modifier.testTag("checkout.alreadyMember")
                     )
 
-                    offers.isEmpty() -> Text(
-                        "Mitgliedschaften können in der App gerade nicht abgeschlossen werden. Bitte versuche es später noch einmal.",
+                    state.beforeLaunch -> Text(
+                        "Mitglied werden kannst du ab dem Start von Mildcrowd.",
                         style = MildcrowdType.Body,
                         color = MildcrowdColors.Ink2,
-                        modifier = Modifier.testTag("checkout.unavailable")
+                        modifier = Modifier.testTag("checkout.beforeLaunch")
                     )
+
+                    offers.isEmpty() -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text(
+                            "Mitgliedschaften können in der App gerade nicht abgeschlossen werden. Bitte versuche es später noch einmal.",
+                            style = MildcrowdType.Body,
+                            color = MildcrowdColors.Ink2,
+                            modifier = Modifier.testTag("checkout.unavailable")
+                        )
+                        AsyncMildcrowdButton(
+                            "Noch einmal versuchen",
+                            onRetry,
+                            Modifier.testTag("checkout.retry"),
+                            kind = MildcrowdButtonKind.Secondary,
+                            fullWidth = false
+                        )
+                    }
 
                     else -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         if (!state.canPurchase) {
