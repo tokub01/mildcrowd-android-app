@@ -34,6 +34,15 @@ internal fun Project.configureAndroid(extension: CommonExtension) {
         lint.disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
     configureKotlin()
+    // Hilt reads the metadata Kotlin writes into every class. Hilt 2.61 brings a reader that knows Kotlin up to 2.4, so
+    // the reader follows the project's Kotlin version. Remove once Hilt itself supports Kotlin 2.5.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+                useVersion(libs.findVersion("kotlin").get().requiredVersion)
+            }
+        }
+    }
     // Robolectric (Compose UI tests on the JVM) reads FileDescriptor internals, closed by default since JDK 17.
     tasks.withType<Test>().configureEach {
         jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED", "--add-opens=java.base/java.lang=ALL-UNNAMED")
