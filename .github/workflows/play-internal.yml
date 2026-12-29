@@ -45,7 +45,7 @@ jobs:
           fi
 
       # The full history, so the version code (commit time) is read from the commit that is built.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: steps.secrets.outputs.configured == 'true'
 
       - uses: actions/setup-java@v5
