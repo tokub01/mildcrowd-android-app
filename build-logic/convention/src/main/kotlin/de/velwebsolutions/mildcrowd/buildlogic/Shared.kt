@@ -22,7 +22,11 @@ internal fun VersionCatalog.library(name: String) = findLibrary(name).get()
 /** SDK levels, Java 17 bytecode and the compiler flags every Android module of Mildcrowd shares. */
 internal fun Project.configureAndroid(extension: CommonExtension) {
     extension.apply {
-        compileSdk = libs.version("compileSdk")
+        compileSdk {
+            version = release(libs.version("compileSdk")) {
+                minorApiLevel = libs.version("compileSdkMinor")
+            }
+        }
         defaultConfig.minSdk = libs.version("minSdk")
         compileOptions.sourceCompatibility = JavaVersion.VERSION_17
         compileOptions.targetCompatibility = JavaVersion.VERSION_17

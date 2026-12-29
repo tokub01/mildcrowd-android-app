@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -508,6 +509,8 @@ internal fun VoiceControls(player: VoicePlayer, color: Color, modifier: Modifier
     } else {
         AttachmentTexts.duration(total)
     }
+    val sliderState = remember(end) { SliderState(trackRange = 0f..end) }
+    sliderState.value = position.toFloat().coerceIn(0f, end)
     Row(
         modifier = modifier.widthIn(min = 260.dp).testTag("chat.voice"),
         verticalAlignment = Alignment.CenterVertically,
@@ -531,13 +534,12 @@ internal fun VoiceControls(player: VoicePlayer, color: Color, modifier: Modifier
         }
         Column(Modifier.weight(1f)) {
             Slider(
-                value = position.toFloat().coerceIn(0f, end),
+                state = sliderState,
                 onValueChange = { player.seekTo(it.toLong()) },
-                valueRange = 0f..end,
                 // A thin rounded track, the played part in the bubble's ink, a small round thumb.
                 thumb = { Box(Modifier.size(12.dp).background(color, CircleShape)) },
                 track = { slider ->
-                    val played = (slider.value - slider.valueRange.start) / (slider.valueRange.endInclusive - slider.valueRange.start)
+                    val played = (slider.value - slider.trackRange.start) / (slider.trackRange.endInclusive - slider.trackRange.start)
                     Box(Modifier.fillMaxWidth().height(4.dp).background(color.copy(alpha = 0.25f), CircleShape)) {
                         Box(Modifier.fillMaxWidth(played).height(4.dp).background(color, CircleShape))
                     }
