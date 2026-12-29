@@ -27,7 +27,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       # gradle.properties gives the Gradle daemon 2 GB, sized for the Mac. On the hosted runner (4 cores, 16 GB) that is
       # too little for the parallel dex merges of the instrumented tests (OutOfMemoryError in D8). The file in the Gradle
       # user home takes precedence over the project's.
@@ -97,7 +99,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
       # gradle.properties gives the Gradle daemon 2 GB, sized for the Mac. On the hosted runner (4 cores, 16 GB) that is
       # too little for the parallel dex merges of the instrumented tests (OutOfMemoryError in D8). The file in the Gradle
       # user home takes precedence over the project's.

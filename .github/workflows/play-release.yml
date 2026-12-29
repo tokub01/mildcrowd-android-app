@@ -50,8 +50,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         if: steps.secrets.outputs.configured == 'true'
+        with:
+          cache-provider: basic
 
       - name: Upload key and service account
         if: steps.secrets.outputs.configured == 'true'
