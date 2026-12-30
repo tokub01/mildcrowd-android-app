@@ -165,6 +165,9 @@ class LettersAndIdeasTest(private val answersAtOnce: Boolean) {
             more.loadMore()
             assertTrue(more.error.value != null)
             assertEquals(2, more.ideas.value.valueOrNull?.nextPage)
+            paging.add("GET", "ideas", json = ideasPageJson(2, 3, ideaJson(8)))
+            more.loadMore()
+            assertEquals("a page in between names the next one", 3, more.ideas.value.valueOrNull?.nextPage)
         }
     }
 
