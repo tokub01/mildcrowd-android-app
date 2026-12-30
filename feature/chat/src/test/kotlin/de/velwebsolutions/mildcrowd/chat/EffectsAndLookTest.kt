@@ -17,6 +17,7 @@ import de.velwebsolutions.mildcrowd.core.realtime.RealtimeEvent
 import de.velwebsolutions.mildcrowd.testing.MainDispatcherRule
 import kotlin.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
@@ -37,7 +38,11 @@ import org.robolectric.RobolectricTestRunner
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 class EffectsAndLookTest {
-    @get:Rule val mainRule = MainDispatcherRule()
+    /**
+     * Every answer resumes on the one test thread, as on the app's main thread. The rule's UnconfinedTestDispatcher resumes
+     * it on OkHttp's thread, where the state written there and by the test at the same time could lose a change.
+     */
+    @get:Rule val mainRule = MainDispatcherRule(StandardTestDispatcher())
 
     private val support = ChatTestSupport()
     private val server get() = support.server
